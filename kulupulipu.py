@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""nomad-server - many NomadNet nodes in one process, with a web UI.
+"""kulupulipu - many NomadNet nodes in one process, with a web UI.
 
-  python nomad_server.py                 run the server (web UI on 127.0.0.1:8484)
-  python nomad_server.py --app           run it and open the web UI in an app window
-  python nomad_server.py --status        state of the running server
-  python nomad_server.py --log [-f]      last log lines (-f to follow)
-  python nomad_server.py --new-node NAME create a node folder
-  python nomad_server.py --set-password  password for the web UI (empty = none)
-  python nomad_server.py --no-webui      no web interface (console commands still work)
-  python nomad_server.py --service       quiet, for systemd or a hidden start (full log in logs/server.log)
-  python nomad_server.py --stop          stop the running server
-  python nomad_server.py --block LXMF [--reason TEXT] [--mode page|silent|tarpit]
-  python nomad_server.py --unblock LXMF | --blocklist | --export-blocklist FILE
+  python kulupulipu.py                 run the server (web UI on 127.0.0.1:8485)
+  python kulupulipu.py --app           run it and open the web UI in an app window
+  python kulupulipu.py --status        state of the running server
+  python kulupulipu.py --log [-f]      last log lines (-f to follow)
+  python kulupulipu.py --new-node NAME create a node folder
+  python kulupulipu.py --set-password  password for the web UI (empty = none)
+  python kulupulipu.py --no-webui      no web interface (console commands still work)
+  python kulupulipu.py --service       quiet, for systemd or a hidden start (full log in logs/server.log)
+  python kulupulipu.py --stop          stop the running server
+  python kulupulipu.py --block LXMF [--reason TEXT] [--mode page|silent|tarpit]
+  python kulupulipu.py --unblock LXMF | --blocklist | --export-blocklist FILE
 """
 import argparse
 import getpass
@@ -40,7 +40,7 @@ def base_dir():
     here = os.path.dirname(os.path.abspath(__file__))
     if os.path.basename(here) in ("site-packages", "dist-packages"):
         # installed with pip or pipx: the data must not live inside the package
-        return os.path.join(os.path.expanduser("~"), ".nomad-server")
+        return os.path.join(os.path.expanduser("~"), ".kulupulipu")
     return here
 
 
@@ -53,20 +53,20 @@ if len(sys.argv) >= 2 and sys.argv[1] == "--pick-folder":
     root.attributes("-topmost", True)
     root.update()
     picked = filedialog.askdirectory(parent=root, initialdir=(sys.argv[2] if len(sys.argv) > 2 else None) or None,
-                                     mustexist=True, title="nomad-server: choose the folder of the old node")
+                                     mustexist=True, title="kulupulipu: choose the folder of the old node")
     sys.stdout.buffer.write((picked or "").encode("utf-8"))
     sys.exit(0)
 
 BASE = base_dir()
 # restarts and desktop icons run this file, also when started from a pip entry point
-os.environ["NOMAD_SERVER_SCRIPT"] = os.path.abspath(__file__)
+os.environ["KULUPULIPU_SCRIPT"] = os.path.abspath(__file__)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from nserver import config, VERSION  # noqa: E402
+from kserver import config, VERSION  # noqa: E402
 
 if len(sys.argv) >= 3 and sys.argv[1] == "--window":
-    # the app window, a process of its own (nserver/appwindow.py)
-    from nserver import appwindow
+    # the app window, a process of its own (kserver/appwindow.py)
+    from kserver import appwindow
     sys.exit(appwindow.run(sys.argv[2], BASE, "--owner" in sys.argv))
 
 
@@ -91,7 +91,7 @@ def api(path, data=None, raw=False):
         pass
     req = urllib.request.Request("http://%s%s" % (where, path),
                                  data=json.dumps(data).encode() if data is not None else None,
-                                 headers={"X-Token": token, "X-Requested-With": "nomad-server",
+                                 headers={"X-Token": token, "X-Requested-With": "kulupulipu",
                                           "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=10) as r:
@@ -107,7 +107,7 @@ def api(path, data=None, raw=False):
 
 
 def ago(t):
-    from nserver.log import span
+    from kserver.log import span
     return (span(time.time() - t) + " ago") if t else "never"
 
 
@@ -116,9 +116,9 @@ def show_status(as_json):
     if as_json:
         print(json.dumps(o, indent=1))
         return
-    from nserver.log import size, span
+    from kserver.log import size, span
     rns = o["rns"]
-    print("nomad-server %s, up %s, Reticulum: %s" % (o["version"], span(o["now"] - o["started"]),
+    print("kulupulipu %s, up %s, Reticulum: %s" % (o["version"], span(o["now"] - o["started"]),
                                                      "shared instance" if rns["shared"] else "own instance"))
     if rns.get("error"):
         print("  " + rns["error"])
@@ -139,10 +139,17 @@ def show_status(as_json):
         for v in n["online"]:
             print("    link %s %s%s%s" % (v["link"], ("LXMF " + v["who"]) if v["who"] else "not identified",
                                           (' "%s"' % v["name"]) if v["name"] else "", " (crawler?)" if v["crawler"] else ""))
+    groups = api("/api/groups").get("groups", []) if o.get("groups") else []
+    for g in groups:
+        print("\nGroup %s  [%s]  id %s  %s" % (g["name"], g["state"], g["id"], g["address"]))
+        if g["error"]:
+            print("  error: " + g["error"])
+        print("  %d members, %d banned, %d messages today, %d queued, %s" % (
+            g["members"], g["banned"], g["today"], g["queue"], "invite only" if g["locked"] else "open"))
 
 
 def show_memory(as_json):
-    from nserver.log import size, span
+    from kserver.log import size, span
     m = api("/api/debug/memory")
     if as_json:
         print(json.dumps(m, indent=1))
@@ -152,7 +159,7 @@ def show_memory(as_json):
     if m.get("status"):
         print("  " + ", ".join("%s %s" % kv for kv in m["status"].items()))
     for title, d in (("threads", m["thread_names"]), ("objects by type", m["types"]),
-                     ("Reticulum tables", m["rns"]), ("nomad-server tables", m["ours"])):
+                     ("Reticulum tables", m["rns"]), ("kulupulipu tables", m["ours"])):
         print("\n" + title)
         for k, v in sorted(d.items(), key=lambda kv: -kv[1] if isinstance(kv[1], int) else 0):
             print("  %10s  %s" % (v, k))
@@ -217,7 +224,7 @@ def open_app(url, profile=None):
     """A pywebview window if installed, else Edge or Chrome in --app mode, else the
     normal browser. With its own profile (started by this server) the returned
     process ends when the window is closed, and closing it stops the server."""
-    from nserver import appwindow
+    from kserver import appwindow
     if appwindow.available():
         compiled = "__compiled__" in globals() or getattr(sys, "frozen", False)
         cmd = ([sys.executable] if compiled else [sys.executable, os.path.abspath(__file__)])
@@ -249,7 +256,7 @@ def message(text):
     if sys.platform.startswith("win"):
         try:
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, text, "nomad-server", 0x10)
+            ctypes.windll.user32.MessageBoxW(None, text, "kulupulipu", 0x10)
             return
         except Exception:
             pass
@@ -272,9 +279,9 @@ def wait_for(pid):
 
 
 def run(args):
-    from nserver.server import Server
-    from nserver.webui import WebUI
-    from nserver import log
+    from kserver.server import Server
+    from kserver.webui import WebUI
+    from kserver import log
     if args.after:
         wait_for(args.after)
     running = running_at()
@@ -283,8 +290,8 @@ def run(args):
         if args.app:
             open_app("http://%s/" % running)
             return
-        sys.exit("nomad-server already runs on this folder (http://%s/). Stop it first with --stop." % running)
-    from nserver import memdiag
+        sys.exit("kulupulipu already runs on this folder (http://%s/). Stop it first with --stop." % running)
+    from kserver import memdiag
     memdiag.start_tracing()
     srv = Server(BASE)
     stop = {"now": False}
@@ -342,7 +349,7 @@ def run(args):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="nomad-server %s: NomadNet nodes with a web UI" % VERSION)
+    ap = argparse.ArgumentParser(description="kulupulipu %s: NomadNet nodes with a web UI" % VERSION)
     ap.add_argument("--app", action="store_true", help="open the web UI in an app window")
     ap.add_argument("--verbose", action="store_true", help="Reticulum debug log")
     ap.add_argument("--no-webui", action="store_true", help="no web interface (console commands still work)")
@@ -367,7 +374,7 @@ def main():
     ap.add_argument("--blocklist", action="store_true", help="show the blocklist")
     ap.add_argument("--export-blocklist", metavar="FILE", help="save the blocklist as a text file")
     ap.add_argument("--set-password", action="store_true", help="password for the web UI")
-    ap.add_argument("--base", metavar="DIR", help="folder with server.cfg and nodes/ (default: next to the program, ~/.nomad-server if installed with pip)")
+    ap.add_argument("--base", metavar="DIR", help="folder with server.cfg and nodes/ (default: next to the program, ~/.kulupulipu if installed with pip)")
     ap.add_argument("--after", type=int, help=argparse.SUPPRESS)
     ap.add_argument("--version", action="version", version=VERSION)
     args = ap.parse_args()
@@ -423,7 +430,7 @@ def main():
         print("Password %s. It applies when the server starts." % ("set" if pw else "removed"))
         return
     if args.new_node:
-        from nserver.server import Server
+        from kserver.server import Server
         node = Server(BASE).new_node(args.new_node)
         print("Created %s, address %s" % (node.folder, node.address_from_identity()))
         print("If the server is running, restart it to start the new node.")

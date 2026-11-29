@@ -1,15 +1,17 @@
-# nomad-server
+# kulupulipu
+
+> Questa guida in italiano è quella di nomad-server 0.1.4, su cui kulupulipu si basa, con nomi, comandi e porta aggiornati (`kulupulipu`, `~/.kulupulipu`, porta 8485). Le chat di gruppo (scheda Groups) sono descritte solo nel [README inglese](README.md#group-chats).
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="nserver/web/splash-dark.svg">
-  <img src="nserver/web/splash-light.svg" alt="nomad-server" width="420">
+  <source media="(prefers-color-scheme: dark)" srcset="kserver/web/splash-dark.svg">
+  <img src="kserver/web/splash-light.svg" alt="kulupulipu" width="420">
 </picture>
 
 Tanti nodi [NomadNet](https://github.com/markqvist/NomadNet) in un solo processo, con una web UI per seguirli e gestirli.
 
 [![License](https://img.shields.io/badge/license-Reticulum%20License-blue.svg)](LICENSE) · [English](README.md)
 
-**Guida di installazione (PDF):** [Italiano](docs/nomad-server_Guida_Installazione_IT.pdf) · [English](docs/nomad-server_Install_Guide_EN.pdf) - Windows, Linux, Raspberry Pi, venv e Docker, il primo nodo, gli aggiornamenti e gli errori comuni.
+**Guida di installazione (PDF):** [Italiano](docs/kulupulipu_Guida_Installazione_IT.pdf) · [English](docs/kulupulipu_Install_Guide_EN.pdf) - Windows, Linux, Raspberry Pi, venv e Docker, il primo nodo, gli aggiornamenti e gli errori comuni.
 
 ![Overview](docs/overview.png)
 
@@ -29,27 +31,27 @@ Tanti nodi [NomadNet](https://github.com/markqvist/NomadNet) in un solo processo
 
 ```
 git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 pip install rns
-python nomad_server.py
+python kulupulipu.py
 ```
 
-Apri http://127.0.0.1:8484, premi **Create new node**, metti le pagine in `nodes/<nodo>/pages/` (`index.mu` è la home) e premi **Start**. I nodi nuovi partono fermi, così niente va in rete prima di essere pronto.
+Apri http://127.0.0.1:8485, premi **Create new node**, metti le pagine in `nodes/<nodo>/pages/` (`index.mu` è la home) e premi **Start**. I nodi nuovi partono fermi, così niente va in rete prima di essere pronto.
 
-Se `rnsd` è acceso, i nodi usano quello; altrimenti nomad-server avvia una sua istanza Reticulum con la config di `~/.reticulum`.
+Se `rnsd` è acceso, i nodi usano quello; altrimenti kulupulipu avvia una sua istanza Reticulum con la config di `~/.reticulum`.
 
 ## Modi di avvio
 
 | Come | Comando | Note |
 |---|---|---|
-| Terminale | `python nomad_server.py` | log a schermo, Ctrl+C lo ferma |
-| Finestra app | `python nomad_server.py --app` | la UI in una finestra sua (pywebview se installato, altrimenti Edge o Chrome); chiudendola si ferma il server che ha avviato |
+| Terminale | `python kulupulipu.py` | log a schermo, Ctrl+C lo ferma |
+| Finestra app | `python kulupulipu.py --app` | la UI in una finestra sua (pywebview se installato, altrimenti Edge o Chrome); chiudendola si ferma il server che ha avviato |
 | Windows | `start.bat`, `start_hidden.vbs` | il secondo gira senza nessuna finestra |
 | Windows senza Python | `NomadServer-CLI-v0.1.4-win.exe`, `NomadServer-APP-v0.1.4-win.exe` | da [Releases](https://github.com/fr33n0w/nomad-server/releases), vedi [Programmi senza Python](#programmi-senza-python) |
 | Icone | Settings > Shortcuts | desktop e menu app, Windows e desktop Linux |
 | Debian, Ubuntu, Raspberry Pi | `bash install.sh` | service systemd all'avvio, vedi [Installer](#installer-debian-ubuntu-raspberry-pi) |
-| pipx | `pipx install git+https://github.com/fr33n0w/nomad-server` | poi `nomad-server`; dati in `~/.nomad-server` |
-| Docker | `mkdir nomad-data && docker compose up -d` | vedi [Docker](#docker) |
+| pipx | `pipx install git+https://github.com/fr33n0w/nomad-server` | poi `kulupulipu`; dati in `~/.kulupulipu` |
+| Docker | `mkdir kulupulipu-data && docker compose up -d` | vedi [Docker](#docker) |
 
 Su una cartella gira un solo server: le stesse identità non vanno mai in rete due volte. Rilanciato con `--app`, apre solo la finestra.
 
@@ -59,13 +61,13 @@ Senza Python, per ora per Windows: estrai lo zip e doppio clic.
 
 | Programma | Cos'è |
 |---|---|
-| `NomadServer-CLI-v0.1.4-win.exe` | il server col suo terminale, come `python nomad_server.py` |
+| `NomadServer-CLI-v0.1.4-win.exe` | il server col suo terminale, come `python kulupulipu.py` |
 | `NomadServer-APP-v0.1.4-win.exe` | senza terminale, la UI in una finestra sua; chiudendola il server si ferma |
 
 **I dati stanno accanto al programma**: `server.cfg`, `nodes\` e `data\` nella cartella del programma. Una copia estratta da un'altra parte è un server nuovo e vuoto, con indirizzi dei nodi nuovi. Per usare sempre lo stesso server, dagli la sua cartella con `--base`, anche nei collegamenti sul desktop (Proprietà > Destinazione):
 
 ```
-NomadServer-APP-v0.1.4-win.exe --base D:\nomad-data
+NomadServer-APP-v0.1.4-win.exe --base D:\kulupulipu-data
 ```
 
 `--base` accetta anche la cartella di un'installazione esistente, con i suoi nodi e impostazioni: prima ferma quel server. Le icone create da Settings > Shortcuts hanno già la loro cartella.
@@ -77,47 +79,47 @@ NomadServer-APP-v0.1.4-win.exe --base D:\nomad-data
 ```
 sudo apt install git python3-pip
 git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 bash install.sh
 ```
 
 Va lanciato come utente normale (non root): usa `sudo` solo per installare il service. Fa questo:
 
 1. installa `rns` se manca: nel venv se ce n'è uno (vedi [venv](#in-un-ambiente-virtuale-venv)), altrimenti chiede prima di installarlo per il tuo utente (`pip --user`)
-2. se la porta della web UI (8484) è già occupata, ne chiede un'altra
+2. se la porta della web UI (8485) è già occupata, ne chiede un'altra
 3. chiede se aprire la web UI alla rete locale (`0.0.0.0`); se sì, chiede una password (vuota = nessuna)
 4. chiede il nome del primo nodo (solo se non ci sono ancora nodi)
-5. chiede se installare il service systemd `nomad-server`: parte all'avvio, col tuo utente, da questa cartella, dopo `rnsd` se esiste `rnsd.service`. Se `nomad-server` è già usato da un'altra cartella, chiede un nome per questa (es. `nomad-server-2`), così più server girano affiancati.
+5. chiede se installare il service systemd `kulupulipu`: parte all'avvio, col tuo utente, da questa cartella, dopo `rnsd` se esiste `rnsd.service`. Se `kulupulipu` è già usato da un'altra cartella, chiede un nome per questa (es. `kulupulipu-2`), così più server girano affiancati.
 
 Rilanciarlo non fa danni: nodi, impostazioni e nome del service restano, e il service viene riavviato. Poi (col nome del tuo service):
 
 | Cosa | Comando |
 |---|---|
-| stato | `python3 nomad_server.py --status` (in un venv: `venv/bin/python3 nomad_server.py --status`) |
-| log | `journalctl -u nomad-server -f` |
-| stop, avvio, riavvio | `sudo systemctl stop nomad-server` (`start`, `restart`) |
-| aggiornare | `git pull`, poi `sudo systemctl restart nomad-server` |
-| togliere il service | `sudo systemctl disable --now nomad-server && sudo rm /etc/systemd/system/nomad-server.service && sudo systemctl daemon-reload` |
+| stato | `python3 kulupulipu.py --status` (in un venv: `venv/bin/python3 kulupulipu.py --status`) |
+| log | `journalctl -u kulupulipu -f` |
+| stop, avvio, riavvio | `sudo systemctl stop kulupulipu` (`start`, `restart`) |
+| aggiornare | `git pull`, poi `sudo systemctl restart kulupulipu` |
+| togliere il service | `sudo systemctl disable --now kulupulipu && sudo rm /etc/systemd/system/kulupulipu.service && sudo systemctl daemon-reload` |
 
 Sotto systemd `--stop` viene rifiutato (systemd lo farebbe ripartire): usa `systemctl`. Il riavvio dalla web UI funziona.
 
-**rnsd con un altro utente.** Le pagine vengono servite lo stesso, ma `rnsd` rifiuta le richieste di stato degli altri utenti: niente stato di Reticulum nella web UI e niente nomi dei visitatori (lo dice il log). Dai a nomad-server la stessa chiave RPC di `rnsd`. Con l'utente di `rnsd`:
+**rnsd con un altro utente.** Le pagine vengono servite lo stesso, ma `rnsd` rifiuta le richieste di stato degli altri utenti: niente stato di Reticulum nella web UI e niente nomi dei visitatori (lo dice il log). Dai a kulupulipu la stessa chiave RPC di `rnsd`. Con l'utente di `rnsd`:
 
 ```
 python3 -c "import RNS, os; print(RNS.Identity.full_hash(RNS.Identity.from_file(os.path.expanduser('~/.reticulum/storage/transport_identity')).get_private_key()).hex())"
 ```
 
-poi, in `~/.reticulum/config` dell'utente di nomad-server, sotto `[reticulum]`, aggiungi `rpc_key = <quella chiave>` e riavvia nomad-server. La chiave dà il controllo di `rnsd`: tienila privata.
+poi, in `~/.reticulum/config` dell'utente di kulupulipu, sotto `[reticulum]`, aggiungi `rpc_key = <quella chiave>` e riavvia kulupulipu. La chiave dà il controllo di `rnsd`: tienila privata.
 
 ### In un ambiente virtuale (venv)
 
-Un venv tiene `rns` e le sue librerie dentro la cartella di nomad-server, separati dal Python di sistema. Su Debian, Ubuntu e Raspberry Pi OS prima: `sudo apt install git python3-venv`.
+Un venv tiene `rns` e le sue librerie dentro la cartella di kulupulipu, separati dal Python di sistema. Su Debian, Ubuntu e Raspberry Pi OS prima: `sudo apt install git python3-venv`.
 
 **Con l'installer** (Debian, Ubuntu, Raspberry Pi), per un server che parte all'avvio:
 
 ```
 git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 python3 -m venv venv
 bash install.sh
 ```
@@ -126,41 +128,41 @@ L'installer trova da solo `venv` (o `.venv`) nella cartella, anche se non è att
 
 | Cosa | Comando |
 |---|---|
-| stato | `venv/bin/python nomad_server.py --status` |
-| log | `journalctl -u nomad-server -f` |
-| aggiornare | `git pull`, `venv/bin/pip install -U rns`, poi `sudo systemctl restart nomad-server` |
+| stato | `venv/bin/python kulupulipu.py --status` |
+| log | `journalctl -u kulupulipu -f` |
+| aggiornare | `git pull`, `venv/bin/pip install -U rns`, poi `sudo systemctl restart kulupulipu` |
 
 **A mano** (Linux, macOS, Raspberry Pi):
 
 ```
 git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 python3 -m venv venv
 venv/bin/pip install rns
-venv/bin/python nomad_server.py
+venv/bin/python kulupulipu.py
 ```
 
 Windows:
 
 ```
 git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 python -m venv venv
 venv\Scripts\pip install rns
-venv\Scripts\python nomad_server.py
+venv\Scripts\python kulupulipu.py
 ```
 
-Poi come in [Avvio rapido](#avvio-rapido): apri http://127.0.0.1:8484, premi **Create new node**, poi **Start**. Ctrl+C ferma il server.
+Poi come in [Avvio rapido](#avvio-rapido): apri http://127.0.0.1:8485, premi **Create new node**, poi **Start**. Ctrl+C ferma il server.
 
-Usa il python del venv per ogni comando: `venv/bin/python nomad_server.py --status` (anche `--stop`, `--new-node NOME`, `--app`, ...), oppure lancia una volta `source venv/bin/activate` (Windows `venv\Scripts\activate`) nel terminale e poi `python` normale. Per aggiornare: `git pull` e `venv/bin/pip install -U rns`. Le icone create da Settings > Shortcuts usano il venv da sole.
+Usa il python del venv per ogni comando: `venv/bin/python kulupulipu.py --status` (anche `--stop`, `--new-node NOME`, `--app`, ...), oppure lancia una volta `source venv/bin/activate` (Windows `venv\Scripts\activate`) nel terminale e poi `python` normale. Per aggiornare: `git pull` e `venv/bin/pip install -U rns`. Le icone create da Settings > Shortcuts usano il venv da sole.
 
-**Come comando**: `venv/bin/pip install git+https://github.com/fr33n0w/nomad-server`, poi `venv/bin/nomad-server` (dati in `~/.nomad-server`).
+**Come comando**: `venv/bin/pip install git+https://github.com/fr33n0w/nomad-server`, poi `venv/bin/kulupulipu` (dati in `~/.kulupulipu`).
 
-**Dove gira Reticulum.** Il venv ha sempre bisogno del suo `rns`: è la libreria di cui è fatto nomad-server. Chi fa girare la rete Reticulum lo scegli tu:
+**Dove gira Reticulum.** Il venv ha sempre bisogno del suo `rns`: è la libreria di cui è fatto kulupulipu. Chi fa girare la rete Reticulum lo scegli tu:
 
-- *rnsd già installato per il tuo utente, nomad-server nel venv*: non serve altro. nomad-server si collega al `rnsd` acceso e l'installer lo fa partire dopo `rnsd.service`; quando `rnsd` si riavvia, nomad-server si ricollega da solo. Fai girare nomad-server con lo stesso utente di `rnsd` (altrimenti vedi *rnsd con un altro utente* più sopra) e tieni le due copie di `rns` alla stessa versione (`pip install -U rns` su entrambe).
-- *Tutto nel venv, senza rnsd*: nomad-server fa girare Reticulum da solo, con le interfacce di `~/.reticulum/config`. Fuori dal venv non viene installato niente. Mentre gira, altri programmi (NomadNet, rBrowser) possono usarlo come istanza condivisa; restano scollegati mentre nomad-server si riavvia.
-- *Tutto nel venv, rnsd dal venv*: `rns` nel venv contiene anche `venv/bin/rnsd`. Fanne un service, poi lancia l'installer (trova `rnsd.service` e parte dopo). Dalla cartella di nomad-server:
+- *rnsd già installato per il tuo utente, kulupulipu nel venv*: non serve altro. kulupulipu si collega al `rnsd` acceso e l'installer lo fa partire dopo `rnsd.service`; quando `rnsd` si riavvia, kulupulipu si ricollega da solo. Fai girare kulupulipu con lo stesso utente di `rnsd` (altrimenti vedi *rnsd con un altro utente* più sopra) e tieni le due copie di `rns` alla stessa versione (`pip install -U rns` su entrambe).
+- *Tutto nel venv, senza rnsd*: kulupulipu fa girare Reticulum da solo, con le interfacce di `~/.reticulum/config`. Fuori dal venv non viene installato niente. Mentre gira, altri programmi (NomadNet, rBrowser) possono usarlo come istanza condivisa; restano scollegati mentre kulupulipu si riavvia.
+- *Tutto nel venv, rnsd dal venv*: `rns` nel venv contiene anche `venv/bin/rnsd`. Fanne un service, poi lancia l'installer (trova `rnsd.service` e parte dopo). Dalla cartella di kulupulipu:
 
 ```
 python3 -m venv venv
@@ -185,11 +187,11 @@ sudo systemctl enable --now rnsd
 bash install.sh
 ```
 
-Se la porta della web UI è già occupata (per esempio da un altro nomad-server), il server si ferma con un messaggio: cambia `port` nella sezione `[webui]` di `server.cfg` e rilancialo.
+Se la porta della web UI è già occupata (per esempio da un altro kulupulipu), il server si ferma con un messaggio: cambia `port` nella sezione `[webui]` di `server.cfg` e rilancialo.
 
 ## Riga di comando
 
-`python nomad_server.py [opzioni]`, oppure `nomad-server [opzioni]` se installato con pip o pipx.
+`python kulupulipu.py [opzioni]`, oppure `kulupulipu [opzioni]` se installato con pip o pipx.
 
 **Avvio del server**
 
@@ -200,7 +202,7 @@ Se la porta della web UI è già occupata (per esempio da un altro nomad-server)
 | `--service` | silenzioso: nel terminale o nel journal solo avvisi ed errori, log completo in `logs/server.log` |
 | `--no-webui` | senza interfaccia web; i comandi da console qui sotto funzionano lo stesso |
 | `--verbose` | log di debug di Reticulum |
-| `--base DIR` | cartella con `server.cfg`, `nodes/` e `data/`. Default: accanto al programma, `~/.nomad-server` se installato con pip o pipx |
+| `--base DIR` | cartella con `server.cfg`, `nodes/` e `data/`. Default: accanto al programma, `~/.kulupulipu` se installato con pip o pipx |
 
 **Comandi al server acceso** (sulla stessa cartella, quindi con la stessa `--base`)
 
@@ -212,7 +214,7 @@ Se la porta della web UI è già occupata (per esempio da un altro nomad-server)
 | `--log [N]` | ultime N righe del log (60 se N manca) |
 | `-f`, `--follow` | con `--log`: continua a mostrare le righe nuove (Ctrl+C per uscire) |
 | `--node ID` | con `--log`: solo questo nodo |
-| `--stop` | lo ferma, anche se nascosto (rifiutato sotto systemd: usa `systemctl stop nomad-server`) |
+| `--stop` | lo ferma, anche se nascosto (rifiutato sotto systemd: usa `systemctl stop kulupulipu`) |
 | `--start-node NODO` | avvia un nodo (id o nome), resta abilitato |
 | `--stop-node NODO` | ferma un nodo, resta disabilitato; gli altri continuano |
 | `--restart-node NODO` | riavvia un nodo |
@@ -227,9 +229,9 @@ Se la porta della web UI è già occupata (per esempio da un altro nomad-server)
 `NODO` e `ID` sono l'**id** del nodo: il nome della sua cartella in `nodes/` (`nodes/micron-artist` → `micron-artist`), stampato come `id` da `--status`. `NODO` può essere anche il nome mostrato nella web UI (maiuscole o minuscole non contano, tra virgolette se ha spazi). Non l'hash dell'indirizzo.
 
 ```
-python nomad_server.py --status                     # Micron Artist  [running]  id micron-artist  6591...
-python nomad_server.py --stop-node micron-artist
-python nomad_server.py --start-node "Micron Artist"
+python kulupulipu.py --status                     # Micron Artist  [running]  id micron-artist  6591...
+python kulupulipu.py --stop-node micron-artist
+python kulupulipu.py --start-node "Micron Artist"
 ```
 
 **Lavoro sui file** (non serve il server acceso; riavvialo dopo)
@@ -253,7 +255,7 @@ python nomad_server.py --start-node "Micron Artist"
 - **Edit pages**: gestore di file con editor per ogni nodo; una pagina salvata viene servita subito
 - L'indirizzo mostrato nella UI si copia con un clic; sul telefono il layout si adatta
 
-La web UI ascolta su 127.0.0.1:8484. Per raggiungerla da altri dispositivi metti `host = 0.0.0.0` in `server.cfg` (o rispondi sì in `install.sh`) e imposta una password: chi raggiunge la UI può gestire i nodi. Dalla rete, modificare le pagine e gestire le identità richiede la password.
+La web UI ascolta su 127.0.0.1:8485. Per raggiungerla da altri dispositivi metti `host = 0.0.0.0` in `server.cfg` (o rispondi sì in `install.sh`) e imposta una password: chi raggiunge la UI può gestire i nodi. Dalla rete, modificare le pagine e gestire le identità richiede la password.
 
 ### Password e accessi
 
@@ -302,7 +304,7 @@ Le pagine si leggono a ogni richiesta, quindi una pagina modificata è servita s
 | `requests_per_minute` | 120 | per visitatore, 0 = nessun limite |
 | `show_on_pages` | yes | sostituisce `{{visits}}`, `{{visits_total}}`, `{{visits_today}}` |
 | `footer.visits` | yes | riga delle visite in fondo alle pagine senza un contatore loro |
-| `footer.watermark` | yes | riga "served by nomad-server" |
+| `footer.watermark` | yes | riga "served by kulupulipu" |
 
 **Backup node** salva uno zip con identità, impostazioni, pagine, file e contatori; **Restore from nS backup** lo riporta con lo stesso indirizzo. **Import existing node** porta qui un nodo di NomadNet o di un altro server (vedi [Portare qui un nodo esistente](#portare-qui-un-nodo-esistente)). **Import identity** dà a un nodo l'indirizzo di uno esistente. Due nodi dello stesso server non possono mai avere la stessa identità.
 
@@ -343,7 +345,7 @@ def stop():                              # facoltativo: quando il nodo si ferma
 
 ## Portare qui un nodo esistente
 
-L'indirizzo di un nodo viene dal suo file `identity` (la chiave privata). Dai quel file a un nodo di nomad-server e il nodo tiene il suo indirizzo: visitatori, segnalibri e link continuano a funzionare.
+L'indirizzo di un nodo viene dal suo file `identity` (la chiave privata). Dai quel file a un nodo di kulupulipu e il nodo tiene il suo indirizzo: visitatori, segnalibri e link continuano a funzionare.
 
 **Cosa serve dal vecchio nodo**
 
@@ -421,11 +423,11 @@ Nascosti dietro la modalità avanzata: clicca cinque volte il logo in **About** 
 ## Docker
 
 ```
-mkdir nomad-data
-NOMAD_PASSWORD=latuapassword docker compose up -d
+mkdir kulupulipu-data
+KULUPULIPU_PASSWORD=latuapassword docker compose up -d
 ```
 
-La UI è sulla porta 8484, tutto il resto in `nomad-data/`: impostazioni, nodi, identità, contatori, log e config di Reticulum (`nomad-data/reticulum/config`, creata al primo avvio: aggiungi un'interfaccia, nelle reti Docker l'AutoInterface non trova nessuno). Il compose gira come utente 1000:1000 così i file restano tuoi, e nei commenti spiega come usare il `rnsd` dell'host. Variabili d'ambiente: `NOMAD_PASSWORD` (password della web UI), `NOMAD_PORT` (porta della UI dentro il container, default 8484), `NOMAD_RNS_CONFIG` (cartella della config Reticulum, default `/data/reticulum`). Comandi da console: `docker compose exec nomad-server python /app/nomad_server.py --base /data --status`. **Stop server** nella UI viene riavviato da Docker; usa `docker compose stop`.
+La UI è sulla porta 8485, tutto il resto in `kulupulipu-data/`: impostazioni, nodi, identità, contatori, log e config di Reticulum (`kulupulipu-data/reticulum/config`, creata al primo avvio: aggiungi un'interfaccia, nelle reti Docker l'AutoInterface non trova nessuno). Il compose gira come utente 1000:1000 così i file restano tuoi, e nei commenti spiega come usare il `rnsd` dell'host. Variabili d'ambiente: `KULUPULIPU_PASSWORD` (password della web UI), `KULUPULIPU_PORT` (porta della UI dentro il container, default 8485), `KULUPULIPU_RNS_CONFIG` (cartella della config Reticulum, default `/data/reticulum`). Comandi da console: `docker compose exec kulupulipu python /app/kulupulipu.py --base /data --status`. **Stop server** nella UI viene riavviato da Docker; usa `docker compose stop`.
 
 ## Risorse
 
@@ -455,7 +457,7 @@ Tutte le versioni: [CHANGELOG.md](CHANGELOG.md).
 - Tema scuro di default.
 - Modalità avanzata salvata in `server.cfg`, uguale in ogni browser.
 - Import da un altro dispositivo: se rifiutato, dice perché.
-- La ricerca automatica trova i nodi nei venv e salta la cartella di nomad-server.
+- La ricerca automatica trova i nodi nei venv e salta la cartella di kulupulipu.
 - La prima password della web UI si imposta solo dal computer del server. Vedi [Password e accessi](#password-e-accessi).
 - I client live tengono un link chiuso per un minuto: le visite brevi non sfuggono più.
 - Storia delle connessioni in arrivo nell'Overview, con le pagine visitate.
@@ -502,7 +504,7 @@ Tutte le versioni: [CHANGELOG.md](CHANGELOG.md).
 
 ## Ringraziamenti
 
-- [Reticulum](https://github.com/markqvist/Reticulum) e [NomadNet](https://github.com/markqvist/NomadNet) di Mark Qvist: nomad-server è costruito su Reticulum e serve le pagine come fa NomadNet. Usa la Reticulum License, come Reticulum.
+- [Reticulum](https://github.com/markqvist/Reticulum) e [NomadNet](https://github.com/markqvist/NomadNet) di Mark Qvist: kulupulipu è costruito su Reticulum e serve le pagine come fa NomadNet. Usa la Reticulum License, come Reticulum.
 - [rns_server_page](https://github.com/SebastianObi/RNS-Tools/tree/main/rns_server_page) di Sebastian Obele: il server di pagine da cui è nato questo progetto: è partito aggiungendogli contatori, statistiche e web UI, poi è diventato un server a sé. Legge ancora le sue cartelle dei nodi e ne importa il `visits.json`. Il suo avviso MIT è in [LICENSE](LICENSE).
 
 ## Licenza

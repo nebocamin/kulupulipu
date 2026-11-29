@@ -11,11 +11,12 @@ import time
 import RNS
 
 from . import config, log, proc, VERSION
+from .groups import Groups
 from .node import Node, SAMPLE_INDEX
 
 JOB_SECONDS = 5
 # Taken at start, before anything can change the working folder
-SCRIPT = os.environ.get("NOMAD_SERVER_SCRIPT") or os.path.abspath(sys.argv[0])
+SCRIPT = os.environ.get("KULUPULIPU_SCRIPT") or os.path.abspath(sys.argv[0])
 RPC_REJECTED = ("rnsd runs as another user and refused our requests: pages are served, but Reticulum status "
                 "and visitor names are not available. Fix: same rpc_key in [reticulum] (see README)")
 
@@ -29,7 +30,7 @@ def systemd_unit():
             return m.group(1)
     except OSError:
         pass
-    return "nomad-server"
+    return "kulupulipu"
 
 
 class Server:
@@ -37,6 +38,7 @@ class Server:
         self.base = base
         self.cfg = config.Config(os.path.join(base, "server.cfg"), config.SERVER_DEFAULTS, config.SERVER_TEMPLATE)
         self.nodes = {}
+        self.groups = Groups(self)
         self.reticulum = None
         self.started = time.time()
         self.running = False
@@ -57,7 +59,7 @@ class Server:
             log.to_file(os.path.join(self.base, "logs", "server.log"))
         if service:
             log.quiet()
-        log.line("nomad-server %s starting" % VERSION)
+        log.line("kulupulipu %s starting" % VERSION)
         self.service = service
         rns_dir = self.rns_dir = self.cfg.get("server", "rns_config").strip() or None
         self.reticulum = RNS.Reticulum(configdir=os.path.expanduser(rns_dir) if rns_dir else None,
@@ -68,7 +70,14 @@ class Server:
             log.line("Running its own Reticulum instance (no rnsd found)")
         self.running = True
         self.load_nodes()
+        self.load_groups()
         threading.Thread(target=self.jobs, daemon=True).start()
+
+    def load_groups(self):
+        try:
+            self.groups.load()
+        except Exception as e:
+            log.line("Groups not loaded: %s" % e, kind="error")
 
     def load_nodes(self):
         os.makedirs(self.nodes_dir, exist_ok=True)
@@ -90,7 +99,8 @@ class Server:
         if not (self.reticulum and self.reticulum.is_connected_to_shared_instance):
             return None
         for i in RNS.Transport.interfaces:
-            if type(i).__name__ == "LocalClientInterface":
+            # the group bridge's clients are LocalClientInterfaces too, spawned by it
+            if type(i).__name__ == "LocalClientInterface" and getattr(i, "parent_interface", None) is None:
                 return bool(i.online)
         return None
 
@@ -124,6 +134,7 @@ class Server:
                     node.job(now)
                 except Exception as e:
                     log.line("Job error: %s" % e, node=node.id, kind="error")
+            self.groups.job(now)
             time.sleep(JOB_SECONDS)
 
     def stop(self):
@@ -134,6 +145,8 @@ class Server:
             except Exception as e:
                 log.line("Stop error: %s" % e, node=node.id, kind="error")
             node.stats.flush(force=True)
+        # the group processes would outlive us (the process ends with os._exit)
+        self.groups.stop_all()
         log.line("Stopped")
 
     # ---- nodes ----
@@ -300,7 +313,7 @@ class Server:
 
     def blocklist_text(self):
         """One peer per line, for sharing or for Reticulum's blackhole (identity hashes)."""
-        out = ["# nomad-server blocklist, %s" % time.strftime("%Y-%m-%d %H:%M"),
+        out = ["# kulupulipu blocklist, %s" % time.strftime("%Y-%m-%d %H:%M"),
                "# identity hash (for the blackhole)   LXMF address   # reason, name"]
         for who, b in sorted(self.blocklist().items(), key=lambda kv: kv[1].get("at", 0)):
             out.append("%s  %s  # %s%s" % (b.get("identity") or "-" * 32, who, b.get("reason") or "no reason",
@@ -335,7 +348,7 @@ class Server:
             raise ValueError("identity hash not known: the peer has to identify once")
         h = bytes.fromhex(identity)
         if on:
-            reason = "nomad-server: %s" % (e.get("reason") or "by hand")
+            reason = "kulupulipu: %s" % (e.get("reason") or "by hand")
             ok = self.reticulum.blackhole_identity(h, reason=reason[:80])
         else:
             ok = self.reticulum.unblackhole_identity(h)
@@ -563,7 +576,9 @@ class Server:
                 "proc": proc.usage(),
                 "platform": sys.platform, "rns": self.rns_info(),
                 "advanced": self.cfg.get("webui", "advanced").strip().lower(),
-                "nodes": [n.info() for n in self.nodes.values()]}
+                "nodes": [n.info() for n in self.nodes.values()],
+                "groups": [{"id": g.id, "name": g.name, "state": g.state, "address": g.address}
+                           for g in self.groups.items.values()]}
 
     # ---- restart ----
 
@@ -572,7 +587,9 @@ class Server:
         settings start again. Only a new Reticulum config folder needs a new
         process (systemd restarts it, otherwise it spawns itself)."""
         self.cfg.reload()
-        if (self.cfg.get("server", "rns_config").strip() or None) != self.rns_dir:
+        bridge = self.groups.bridge.port
+        if (self.cfg.get("server", "rns_config").strip() or None) != self.rns_dir or (
+                bridge and bridge != self.cfg.getint("groups", "bridge_port")):
             threading.Timer(0.5, lambda: setattr(self, "restart_requested", True)).start()
             return
         threading.Timer(0.5, self.soft_restart).start()
@@ -586,12 +603,15 @@ class Server:
                 log.line("Stop error: %s" % e, node=node.id, kind="error")
             node.stats.flush(force=True)
         self.nodes = {}
+        self.groups.stop_all()
+        self.groups.items = {}
         self.cfg.reload()
         if self.service or self.cfg.getbool("server", "log_to_file"):
             log.to_file(os.path.join(self.base, "logs", "server.log"))
         else:
             log.to_file(None)
         self.load_nodes()
+        self.load_groups()
         if self.ui:
             self.ui.rebind()
         self.started = time.time()

@@ -171,7 +171,7 @@ def _roots():
 def scan(server, seconds=SCAN_SECONDS):
     """Walks the machine for old nodes. Stops after `seconds`: complete=False."""
     t0, found, seen = time.time(), [], set()
-    # nomad-server's own folder is never scanned (nodes, uploads, trash, backups, its venv)
+    # kulupulipu's own folder is never scanned (nodes, uploads, trash, backups, its venv)
     owns = {_norm(server.base), _norm(server.nodes_dir), _norm(upload_dir(server))}
     # a base that is a whole home or drive would hide everything: then only its nodes and uploads
     owns -= {_norm(r) for r in _roots()}
@@ -197,6 +197,12 @@ def scan(server, seconds=SCAN_SECONDS):
             seen.add(_norm(info["root"]))
             found.append(info)
 
+    # nodes of a nomad-server installed with pip next to us (kulupulipu is based on it)
+    upstream = os.path.join(os.path.expanduser("~"), ".nomad-server", "nodes")
+    try:
+        known += [os.path.join(upstream, n) for n in sorted(os.listdir(upstream)) if not n.startswith(".")]
+    except OSError:
+        pass
     for k in known:
         if os.path.isdir(k):
             add(k)
@@ -256,7 +262,10 @@ def places(server):
         if os.path.isdir(p):
             out.append({"name": "NomadNet", "path": p})
             break
-    out.append({"name": "nomad-server", "path": server.base})
+    upstream = os.path.join(home, ".nomad-server")
+    if os.path.isdir(upstream):
+        out.append({"name": "nomad-server", "path": upstream})
+    out.append({"name": "kulupulipu", "path": server.base})
     if sys.platform == "win32":
         out += [{"name": d + ":", "path": d + ":\\"} for d in string.ascii_uppercase if os.path.isdir(d + ":\\")]
     else:
@@ -309,7 +318,7 @@ PICK_TK = """import sys, tkinter as tk
 from tkinter import filedialog
 r = tk.Tk(); r.withdraw(); r.attributes("-topmost", True); r.update()
 p = filedialog.askdirectory(parent=r, initialdir=sys.argv[1] or None, mustexist=True,
-                            title="nomad-server: choose the folder of the old node")
+                            title="kulupulipu: choose the folder of the old node")
 sys.stdout.write(p or "")
 """
 

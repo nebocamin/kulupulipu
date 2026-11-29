@@ -1,15 +1,15 @@
-# nomad-server
+# kulupulipu
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="nserver/web/splash-dark.svg">
-  <img src="nserver/web/splash-light.svg" alt="nomad-server" width="420">
+  <source media="(prefers-color-scheme: dark)" srcset="kserver/web/splash-dark.svg">
+  <img src="kserver/web/splash-light.svg" alt="kulupulipu" width="420">
 </picture>
 
-Many [NomadNet](https://github.com/markqvist/NomadNet) nodes in one process, with a web UI to watch and manage them.
+[NomadNet](https://github.com/markqvist/NomadNet) nodes and LXMF group chats in one process, with a web UI to watch and manage them.
 
-[![License](https://img.shields.io/badge/license-Reticulum%20License-blue.svg)](LICENSE) · [Italiano](README.it.md)
+kulupulipu is based on [nomad-server](https://github.com/fr33n0w/nomad-server) by fr33n0w (version 0.1.4) and adds group chats with [reticulum-group-chat](https://github.com/thatSFguy/reticulum-group-chat). It has its own name, command, data folder (`~/.kulupulipu`) and port (8485), so it runs next to nomad-server. Don't run the same node in both: one identity must be online only once. *kulupulipu* is toki pona: *kulupu* (group, community) + *lipu* (page, document).
 
-**Install guide (PDF):** [English](docs/nomad-server_Install_Guide_EN.pdf) · [Italiano](docs/nomad-server_Guida_Installazione_IT.pdf) - Windows, Linux, Raspberry Pi, venv and Docker, the first node, updates and common errors.
+[![License](https://img.shields.io/badge/license-Reticulum%20License-blue.svg)](LICENSE)
 
 ![Overview](docs/overview.png)
 
@@ -22,102 +22,80 @@ Many [NomadNet](https://github.com/markqvist/NomadNet) nodes in one process, wit
 - **Visitors**: who is connected, who identified, block a peer or a single link, blackhole an identity in Reticulum
 - **Plugins**: dynamic pages in Python inside the server (guestbooks, forms, live data), also on Windows
 - **Backup**: one zip per node, identity export and import, removed nodes kept in a trash
+- **Group chats**: LXMF groups (reticulum-group-chat) started, watched and managed from the Groups tab
 - **Honeypot nodes** (advanced): bait pages and hidden traps that catch crawlers
 - Runs on Windows, Linux, macOS, Raspberry Pi and Docker; only needs `rns`
 
 ## Quick start
 
 ```
-git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 pip install rns
-python nomad_server.py
+python kulupulipu.py
 ```
 
-Open http://127.0.0.1:8484, press **Create new node**, put your pages in `nodes/<node>/pages/` (`index.mu` is the home page), then press **Start**. New nodes start stopped, so nothing goes online before it is ready.
+Open http://127.0.0.1:8485, press **Create new node**, put your pages in `nodes/<node>/pages/` (`index.mu` is the home page), then press **Start**. New nodes start stopped, so nothing goes online before it is ready.
 
-If `rnsd` is running, the nodes use it; otherwise nomad-server runs its own Reticulum instance with your `~/.reticulum` config.
+If `rnsd` is running, the nodes use it; otherwise kulupulipu runs its own Reticulum instance with your `~/.reticulum` config.
 
 ## Ways to run it
 
 | How | Command | Notes |
 |---|---|---|
-| Terminal | `python nomad_server.py` | log on screen, Ctrl+C stops it |
-| App window | `python nomad_server.py --app` | the UI in its own window (pywebview if installed, else Edge or Chrome); closing the window stops a server it started |
+| Terminal | `python kulupulipu.py` | log on screen, Ctrl+C stops it |
+| App window | `python kulupulipu.py --app` | the UI in its own window (pywebview if installed, else Edge or Chrome); closing the window stops a server it started |
 | Windows | `start.bat`, `start_hidden.vbs` | the second one runs with no window at all |
-| Windows, no Python | `NomadServer-CLI-v0.1.4-win.exe`, `NomadServer-APP-v0.1.4-win.exe` | from [Releases](https://github.com/fr33n0w/nomad-server/releases), see [Programs without Python](#programs-without-python) |
 | Desktop icons | Settings > Shortcuts | desktop and app menu, Windows and Linux desktops |
 | Debian, Ubuntu, Raspberry Pi | `bash install.sh` | systemd service at boot, see [Installer](#installer-debian-ubuntu-raspberry-pi) |
-| pipx | `pipx install git+https://github.com/fr33n0w/nomad-server` | then `nomad-server`; data in `~/.nomad-server` |
-| Docker | `mkdir nomad-data && docker compose up -d` | see [Docker](#docker) |
+| pipx | `pipx install ./kulupulipu` | then `kulupulipu`; data in `~/.kulupulipu` |
+| Docker | `mkdir kulupulipu-data && docker compose up -d` | see [Docker](#docker) |
 
 Only one server runs on a folder: the same identities can never be online twice. Started again with `--app`, it just opens the window.
-
-### Programs without Python
-
-No Python needed, for Windows for now: unzip and double-click.
-
-| Program | What it is |
-|---|---|
-| `NomadServer-CLI-v0.1.4-win.exe` | the server with its terminal, like `python nomad_server.py` |
-| `NomadServer-APP-v0.1.4-win.exe` | no terminal, the UI in its own window; closing it stops the server |
-
-**Your data stays next to the program**: `server.cfg`, `nodes\` and `data\` in the program's folder. A copy unzipped somewhere else is a new, empty server with new node addresses. To always run the same server, give its folder with `--base`, also in desktop shortcuts (Properties > Target):
-
-```
-NomadServer-APP-v0.1.4-win.exe --base D:\nomad-data
-```
-
-`--base` also takes the folder of an existing installation, with its nodes and settings: stop that server first. Icons made by Settings > Shortcuts already carry their folder.
-
-**Updating**: the version is in the file name, so a new zip unzipped elsewhere is a new, empty server. Unzip it over the old folder (`server.cfg`, `nodes\` and `data\` stay), or keep your data in a folder of its own with `--base`. Then press Settings > Shortcuts again: the icons still point to the old exe.
 
 ### Installer (Debian, Ubuntu, Raspberry Pi)
 
 ```
 sudo apt install git python3-pip
-git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 bash install.sh
 ```
 
 Run it as your normal user (not root): it uses `sudo` only to install the service. It:
 
 1. installs `rns` if missing: in the venv when there is one (see [venv](#in-a-virtual-environment-venv)), otherwise it asks before installing it for your user (`pip --user`)
-2. if the web UI port (8484) is already in use, asks for another one
+2. if the web UI port (8485) is already in use, asks for another one
 3. asks whether to open the web UI to the local network (`0.0.0.0`); if yes, it asks for a password (empty = none)
 4. asks the name of your first node (only if there are no nodes yet)
-5. asks whether to install the systemd service `nomad-server`: it starts at boot, as your user, from this folder, after `rnsd` when `rnsd.service` exists. If `nomad-server` is already used by another folder, it asks a name for this one (e.g. `nomad-server-2`), so several servers can run side by side.
+5. asks whether to install the systemd service `kulupulipu`: it starts at boot, as your user, from this folder, after `rnsd` when `rnsd.service` exists. If `kulupulipu` is already used by another folder, it asks a name for this one (e.g. `kulupulipu-2`), so several servers can run side by side.
 
 Running it again is safe: it keeps your nodes, settings and service name, and restarts the service. Then (use your service name):
 
 | What | Command |
 |---|---|
-| state | `python3 nomad_server.py --status` (in a venv: `venv/bin/python3 nomad_server.py --status`) |
-| log | `journalctl -u nomad-server -f` |
-| stop, start, restart | `sudo systemctl stop nomad-server` (`start`, `restart`) |
-| update | `git pull`, then `sudo systemctl restart nomad-server` |
-| remove the service | `sudo systemctl disable --now nomad-server && sudo rm /etc/systemd/system/nomad-server.service && sudo systemctl daemon-reload` |
+| state | `python3 kulupulipu.py --status` (in a venv: `venv/bin/python3 kulupulipu.py --status`) |
+| log | `journalctl -u kulupulipu -f` |
+| stop, start, restart | `sudo systemctl stop kulupulipu` (`start`, `restart`) |
+| update | `git pull`, then `sudo systemctl restart kulupulipu` |
+| remove the service | `sudo systemctl disable --now kulupulipu && sudo rm /etc/systemd/system/kulupulipu.service && sudo systemctl daemon-reload` |
 
 Under systemd `--stop` is refused (systemd would start it again): use `systemctl`. Restart from the web UI works.
 
-**rnsd under another user.** Pages are served anyway, but `rnsd` refuses the status requests of other users: no Reticulum status in the web UI and no visitor names (the log says so). Give nomad-server the same RPC key as `rnsd`. As the user of `rnsd`:
+**rnsd under another user.** Pages are served anyway, but `rnsd` refuses the status requests of other users: no Reticulum status in the web UI and no visitor names (the log says so). Give kulupulipu the same RPC key as `rnsd`. As the user of `rnsd`:
 
 ```
 python3 -c "import RNS, os; print(RNS.Identity.full_hash(RNS.Identity.from_file(os.path.expanduser('~/.reticulum/storage/transport_identity')).get_private_key()).hex())"
 ```
 
-then, in `~/.reticulum/config` of the nomad-server user, under `[reticulum]`, add `rpc_key = <that key>` and restart nomad-server. The key gives control of `rnsd`: keep it private.
+then, in `~/.reticulum/config` of the kulupulipu user, under `[reticulum]`, add `rpc_key = <that key>` and restart kulupulipu. The key gives control of `rnsd`: keep it private.
 
 ### In a virtual environment (venv)
 
-A venv keeps `rns` and its libraries inside the nomad-server folder, apart from the system Python. On Debian, Ubuntu and Raspberry Pi OS first: `sudo apt install git python3-venv`.
+A venv keeps `rns` and its libraries inside the kulupulipu folder, apart from the system Python. On Debian, Ubuntu and Raspberry Pi OS first: `sudo apt install git python3-venv`.
 
 **With the installer** (Debian, Ubuntu, Raspberry Pi), for a server that starts at boot:
 
 ```
-git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 python3 -m venv venv
 bash install.sh
 ```
@@ -126,41 +104,39 @@ The installer finds `venv` (or `.venv`) in the folder by itself, also when it is
 
 | What | Command |
 |---|---|
-| state | `venv/bin/python nomad_server.py --status` |
-| log | `journalctl -u nomad-server -f` |
-| update | `git pull`, `venv/bin/pip install -U rns`, then `sudo systemctl restart nomad-server` |
+| state | `venv/bin/python kulupulipu.py --status` |
+| log | `journalctl -u kulupulipu -f` |
+| update | `git pull`, `venv/bin/pip install -U rns`, then `sudo systemctl restart kulupulipu` |
 
 **By hand** (Linux, macOS, Raspberry Pi):
 
 ```
-git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 python3 -m venv venv
 venv/bin/pip install rns
-venv/bin/python nomad_server.py
+venv/bin/python kulupulipu.py
 ```
 
 Windows:
 
 ```
-git clone https://github.com/fr33n0w/nomad-server
-cd nomad-server
+cd kulupulipu
 python -m venv venv
 venv\Scripts\pip install rns
-venv\Scripts\python nomad_server.py
+venv\Scripts\python kulupulipu.py
 ```
 
-Then as in [Quick start](#quick-start): open http://127.0.0.1:8484, press **Create new node**, then **Start**. Ctrl+C stops the server.
+Then as in [Quick start](#quick-start): open http://127.0.0.1:8485, press **Create new node**, then **Start**. Ctrl+C stops the server.
 
-Use the venv python for every command: `venv/bin/python nomad_server.py --status` (also `--stop`, `--new-node NAME`, `--app`, ...), or run `source venv/bin/activate` (Windows `venv\Scripts\activate`) once in the terminal and then plain `python`. To update: `git pull` and `venv/bin/pip install -U rns`. Desktop icons made from Settings > Shortcuts use the venv by themselves.
+Use the venv python for every command: `venv/bin/python kulupulipu.py --status` (also `--stop`, `--new-node NAME`, `--app`, ...), or run `source venv/bin/activate` (Windows `venv\Scripts\activate`) once in the terminal and then plain `python`. To update: `git pull` and `venv/bin/pip install -U rns`. Desktop icons made from Settings > Shortcuts use the venv by themselves.
 
-**As a command**: `venv/bin/pip install git+https://github.com/fr33n0w/nomad-server`, then `venv/bin/nomad-server` (data in `~/.nomad-server`).
+**As a command**: `venv/bin/pip install .`, then `venv/bin/kulupulipu` (data in `~/.kulupulipu`).
 
-**Where Reticulum runs.** The venv always needs its own `rns`: it is the library nomad-server is made of. Who runs the Reticulum network is up to you:
+**Where Reticulum runs.** The venv always needs its own `rns`: it is the library kulupulipu is made of. Who runs the Reticulum network is up to you:
 
-- *rnsd already installed for your user, nomad-server in a venv*: nothing else to do. nomad-server connects to the running `rnsd` and the installer starts it after `rnsd.service`; when `rnsd` restarts, nomad-server reconnects by itself. Run nomad-server as the same user as `rnsd` (otherwise see *rnsd under another user* above) and keep the two `rns` close in version (`pip install -U rns` on both).
-- *Everything in the venv, no rnsd*: nomad-server runs Reticulum by itself, with the interfaces of `~/.reticulum/config`. Nothing is installed outside the venv. While it runs, other programs (NomadNet, rBrowser) can use it as their shared instance; they are cut off while nomad-server restarts.
-- *Everything in the venv, rnsd from the venv*: `rns` in the venv also has `venv/bin/rnsd`. Make it a service, then run the installer (it finds `rnsd.service` and starts after it). From the nomad-server folder:
+- *rnsd already installed for your user, kulupulipu in a venv*: nothing else to do. kulupulipu connects to the running `rnsd` and the installer starts it after `rnsd.service`; when `rnsd` restarts, kulupulipu reconnects by itself. Run kulupulipu as the same user as `rnsd` (otherwise see *rnsd under another user* above) and keep the two `rns` close in version (`pip install -U rns` on both).
+- *Everything in the venv, no rnsd*: kulupulipu runs Reticulum by itself, with the interfaces of `~/.reticulum/config`. Nothing is installed outside the venv. While it runs, other programs (NomadNet, rBrowser) can use it as their shared instance; they are cut off while kulupulipu restarts.
+- *Everything in the venv, rnsd from the venv*: `rns` in the venv also has `venv/bin/rnsd`. Make it a service, then run the installer (it finds `rnsd.service` and starts after it). From the kulupulipu folder:
 
 ```
 python3 -m venv venv
@@ -185,11 +161,11 @@ sudo systemctl enable --now rnsd
 bash install.sh
 ```
 
-If the web UI port is already in use (for example another nomad-server), the server stops with a message: change `port` in the `[webui]` section of `server.cfg` and start it again.
+If the web UI port is already in use (for example another kulupulipu), the server stops with a message: change `port` in the `[webui]` section of `server.cfg` and start it again.
 
 ## Command line
 
-`python nomad_server.py [options]`, or `nomad-server [options]` when installed with pip or pipx.
+`python kulupulipu.py [options]`, or `kulupulipu [options]` when installed with pip or pipx.
 
 **Starting the server**
 
@@ -200,7 +176,7 @@ If the web UI port is already in use (for example another nomad-server), the ser
 | `--service` | quiet: only warnings and errors on the terminal or journal, full log in `logs/server.log` |
 | `--no-webui` | no web interface; the console commands below still work |
 | `--verbose` | Reticulum debug log |
-| `--base DIR` | folder with `server.cfg`, `nodes/` and `data/`. Default: next to the program, `~/.nomad-server` when installed with pip or pipx |
+| `--base DIR` | folder with `server.cfg`, `nodes/` and `data/`. Default: next to the program, `~/.kulupulipu` when installed with pip or pipx |
 
 **Commands to the running server** (on the same folder, so with the same `--base`)
 
@@ -208,11 +184,11 @@ If the web UI port is already in use (for example another nomad-server), the ser
 |---|---|
 | `--status` | nodes (running or stopped), interfaces, visitors connected now |
 | `--json` | with `--status` or `--memory`: the raw data |
-| `--memory` | what the server holds in RAM (threads, objects, Reticulum and nS tables); start the server with `NS_TRACEMALLOC=1` in the environment to also see allocations by line and what grew since the first `--memory` |
+| `--memory` | what the server holds in RAM (threads, objects, Reticulum and kulupulipu tables); start the server with `NS_TRACEMALLOC=1` in the environment to also see allocations by line and what grew since the first `--memory` |
 | `--log [N]` | last N lines of the log (60 if N is left out) |
 | `-f`, `--follow` | with `--log`: keep showing new lines (Ctrl+C to stop) |
 | `--node ID` | with `--log`: only this node |
-| `--stop` | stop it, also a hidden one (refused under systemd: use `systemctl stop nomad-server`) |
+| `--stop` | stop it, also a hidden one (refused under systemd: use `systemctl stop kulupulipu`) |
 | `--start-node NODE` | start one node (id or name), it stays enabled |
 | `--stop-node NODE` | stop one node, it stays disabled; the others keep running |
 | `--restart-node NODE` | restart one node |
@@ -227,9 +203,9 @@ If the web UI port is already in use (for example another nomad-server), the ser
 `NODE` and `ID` are the node's **id**: the name of its folder in `nodes/` (`nodes/micron-artist` → `micron-artist`), printed as `id` by `--status`. `NODE` can also be the name shown in the web UI (any case, in quotes if it has spaces). Not the address hash.
 
 ```
-python nomad_server.py --status                     # Micron Artist  [running]  id micron-artist  6591...
-python nomad_server.py --stop-node micron-artist
-python nomad_server.py --start-node "Micron Artist"
+python kulupulipu.py --status                     # Micron Artist  [running]  id micron-artist  6591...
+python kulupulipu.py --stop-node micron-artist
+python kulupulipu.py --start-node "Micron Artist"
 ```
 
 **Working on the files** (no running server needed; restart it afterwards)
@@ -253,7 +229,7 @@ python nomad_server.py --start-node "Micron Artist"
 - **Edit pages**: a file manager with an editor on each node; a saved page is served at once
 - The address shown in the UI can be copied with one click; on a phone the layout follows
 
-The web UI listens on 127.0.0.1:8484. To reach it from other devices set `host = 0.0.0.0` in `server.cfg` (or answer yes in `install.sh`) and set a password: whoever reaches the UI can manage the nodes. Over the network, editing pages and handling identities need the password.
+The web UI listens on 127.0.0.1:8485. To reach it from other devices set `host = 0.0.0.0` in `server.cfg` (or answer yes in `install.sh`) and set a password: whoever reaches the UI can manage the nodes. Over the network, editing pages and handling identities need the password.
 
 ### Password and access
 
@@ -271,7 +247,7 @@ A safety rule: the UI can be reached from the network, so what touches files and
 | | Settings > Shortcuts (desktop icons) |
 | Import existing node (autoscan, folders, upload) | Open folder (the system's file window) |
 | Download a node's identity or backup | Browse folders on this computer (import) |
-| Restore from nS backup, Trash restore and delete for good | |
+| Restore from backup, Trash restore and delete for good | |
 | New or imported identity of a node | |
 
 Everything else (start, stop, settings, stats, logs, blocklist, honeypots) works from any device that reaches the UI. Set the password on the server's computer, from Settings > Web UI password or with `--set-password` (from another device it can only be changed once one is set, after login: otherwise a stranger could set one and lock you out); once set, every browser has to log in, the server's own included. Console commands (`--status`, `--stop`, ...) keep working on the server's computer.
@@ -302,9 +278,9 @@ Pages are read at each request, so a changed page is served at once. New and del
 | `requests_per_minute` | 120 | per visitor, 0 = no limit |
 | `show_on_pages` | yes | replace `{{visits}}`, `{{visits_total}}`, `{{visits_today}}` |
 | `footer.visits` | yes | a visits line at the bottom of pages without their own counter |
-| `footer.watermark` | yes | a "served by nomad-server" line |
+| `footer.watermark` | yes | a "served by kulupulipu" line |
 
-**Backup node** saves a zip with identity, settings, pages, files and counters; **Restore from nS backup** brings it back with the same address. **Import existing node** brings in a node of NomadNet or another server (see [Moving an existing node here](#moving-an-existing-node-here)). **Import identity** gives a node the address of an existing one. Two nodes of a server can never share an identity.
+**Backup node** saves a zip with identity, settings, pages, files and counters; **Restore from backup** brings it back with the same address. **Import existing node** brings in a node of NomadNet or another server (see [Moving an existing node here](#moving-an-existing-node-here)). **Import identity** gives a node the address of an existing one. Two nodes of a server can never share an identity.
 
 ## Counters
 
@@ -343,7 +319,7 @@ def stop():                              # optional: when the node stops
 
 ## Moving an existing node here
 
-A node's address comes from its `identity` file (the private key). Give that file to a node of nomad-server and the node keeps its address: visitors, bookmarks and links keep working.
+A node's address comes from its `identity` file (the private key). Give that file to a node of kulupulipu and the node keeps its address: visitors, bookmarks and links keep working.
 
 **What you need from the old node**
 
@@ -412,6 +388,23 @@ Peers that identify are listed with their LXMF address and, when they announced 
 
 **Blackhole** adds a peer's identity to Reticulum's blackhole, by hand only: the local Reticulum instance drops its announces and the paths to its destinations, for every program using it. To share it, Reticulum transport nodes can publish their blackhole (`publish_blackhole`) and others can follow it (`blackhole_sources`).
 
+## Group chats
+
+The **Groups** tab runs LXMF group chats with [reticulum-group-chat](https://github.com/thatSFguy/reticulum-group-chat) (`fwdsvc`). Each group is an address people add as a contact in Sideband, MeshChat, Columba or NomadNet. They send `/join` once, and from then on every message they send reaches all the members. `/?` lists the commands.
+
+- **fwdsvc**: **Install fwdsvc** downloads the latest release for your computer (Linux amd64/arm64/armv7/armv6, Windows amd64, macOS arm64) into `bin/`, after checking it against the release's SHA256SUMS. The same button updates it later. You can also build it yourself (`go build ./cmd/fwdsvc`, Go 1.26 or newer) and put it in `bin/` or in the PATH, or set its path in Settings (`[groups] binary`). Installing it, and changing its path, needs a password or this computer, as editing pages does.
+- **One process per group.** Every group has its own folder `groups/<id>/`: `group.cfg` (your settings), `identity` (the group's address), and fwdsvc's files (`state.json` holds members and bans; `history.json`, `groupinfo.json` and `outbound.json` are also there). kulupulipu writes `config.toml` from `group.cfg` at every start; **Show config.toml** displays it. A group that stops unexpectedly starts again after 10 s, 30 s, 1 min, 2 min, then every 5 min. A group with no working Reticulum connection is restarted in the same way: fwdsvc never retries a connection that failed at start. Settings that fwdsvc refuses stop the group and show the reason.
+- **No Reticulum setup.** The groups join this server's Reticulum through a built-in bridge on `127.0.0.1:37440` (`[groups] bridge_port`). Reticulum sees each group as a local program, like NomadNet or Sideband. You don't need a TCPServerInterface or `enable_transport`, with `rnsd` or with the server's own instance. If you prefer, a group can connect on its own to TCPServerInterfaces instead (setting *Reticulum connection*, `host:port`; interfaces with IFAC are not supported).
+- **Managing a group**:
+  - **Members**: list them, change a role (user, mod, admin), rename, remove, ban and unban, add an address directly (for invite-only groups), and resume members who paused with `/pause`.
+  - **Description and pins**: the description is what `/info` returns; pinned messages are what `/pins` shows.
+  - **Recent messages**: the history that new members get replayed.
+  - **Settings**: name, invite only, admins and mods, limits, attachments, replay, pruning, stamps, propagation.
+  - fwdsvc's log goes into the server log, so you can filter it in the Logs tab.
+
+  fwdsvc keeps its files in memory while it runs. Changes to members, bans, the description and pins are therefore written while the group is stopped: a running group stops for a few seconds and starts again. Admins and mods can also manage the group from their chat app (`/adduser`, `/kick`, `/ban`, `/setinfo`, `/pin`, `/usermode`...). To find someone's address, have them write to the group once and look for the *new sender contact* log line.
+- **Removing a group** moves its folder to `groups/.trash`, identity included. **Export identity** saves the group's private key.
+
 ## Honeypot nodes
 
 ![Honeypot](docs/honeypot.png)
@@ -421,19 +414,21 @@ Hidden behind advanced mode: click the logo in **About** five times (saved in se
 ## Docker
 
 ```
-mkdir nomad-data
-NOMAD_PASSWORD=yourpassword docker compose up -d
+mkdir kulupulipu-data
+KULUPULIPU_PASSWORD=yourpassword docker compose up -d
 ```
 
-The UI is on port 8484, everything else in `nomad-data/`: settings, nodes, identities, counters, logs and the Reticulum config (`nomad-data/reticulum/config`, created at the first start: add an interface, Docker networks have no peers for AutoInterface). The compose file runs as user 1000:1000 so the files stay yours, and comments show how to use the host's `rnsd` instead. Environment variables: `NOMAD_PASSWORD` (web UI password), `NOMAD_PORT` (UI port inside the container, default 8484), `NOMAD_RNS_CONFIG` (Reticulum config folder, default `/data/reticulum`). Console commands: `docker compose exec nomad-server python /app/nomad_server.py --base /data --status`. **Stop server** in the UI is restarted by Docker; use `docker compose stop`.
+The UI is on port 8485, everything else in `kulupulipu-data/`: settings, nodes, identities, counters, logs and the Reticulum config (`kulupulipu-data/reticulum/config`, created at the first start: add an interface, Docker networks have no peers for AutoInterface). The compose file runs as user 1000:1000 so the files stay yours, and comments show how to use the host's `rnsd` instead. Environment variables: `KULUPULIPU_PASSWORD` (web UI password), `KULUPULIPU_PORT` (UI port inside the container, default 8485), `KULUPULIPU_RNS_CONFIG` (Reticulum config folder, default `/data/reticulum`). Console commands: `docker compose exec kulupulipu python /app/kulupulipu.py --base /data --status`. **Stop server** in the UI is restarted by Docker; use `docker compose stop`.
 
 ## Resources
 
 On a Debian server with three busy nodes and a plugin, the process uses about 95 MB: about 36 MB are Python and Reticulum, the rest the nodes, counters and the plugin's data. An empty server uses about 47 MB.
 
-## What's new in 0.1.4
+## History
 
-Every version: [CHANGELOG.md](CHANGELOG.md).
+Every version: [CHANGELOG.md](CHANGELOG.md). Below, what nomad-server brought in the versions kulupulipu is based on.
+
+### nomad-server 0.1.4
 
 - Save buttons grey until something changes, then highlighted; a reminder bottom right lists what is not saved yet, also from other tabs, and the browser warns before leaving.
 - Changes typed in Settings are kept when you switch tab; changing node asks before discarding them.
@@ -446,26 +441,26 @@ Every version: [CHANGELOG.md](CHANGELOG.md).
 
 Thanks to Cascafico for the bugs found in 0.1.3.
 
-## What's new in 0.1.3
+### nomad-server 0.1.3
 
 Every version: [CHANGELOG.md](CHANGELOG.md).
 
-- Programs without Python: CLI and APP for Windows, see [Programs without Python](#programs-without-python).
+- Programs without Python: CLI and APP for Windows, (nomad-server releases; there are no such builds of kulupulipu).
 - App window with pywebview (`--app`, and the APP exe).
 - Dark theme by default.
 - Advanced mode saved in `server.cfg`, the same in every browser.
 - Import from another device: the reason shown when refused.
-- Autoscan finds nodes inside venvs, skips nomad-server's own folder.
+- Autoscan finds nodes inside venvs, skips kulupulipu's own folder.
 - The first web UI password can only be set on the server's computer. See [Password and access](#password-and-access).
 - Live clients keep a closed link for a minute: short visits no longer slip by unseen.
 - Incoming connections history in the Overview, with the pages visited.
 - `--set-password` applies at once on a running server; optional *Trust local network* for the first password.
 
-## What's new in 0.1.2
+### nomad-server 0.1.2
 
 - Import existing node: autoscan or folder explorer.
 - Import from a remote browser: folder upload.
-- Restore button renamed Restore from nS backup.
+- Restore button renamed Restore from backup.
 - Stopped nodes show their pages and files.
 - Nodes announced again when rnsd comes back.
 - Honeypots: up to 3 addresses, N1 N2 N3.
@@ -475,7 +470,7 @@ Every version: [CHANGELOG.md](CHANGELOG.md).
 - Stats: All nodes added up.
 - Reload button in the header.
 
-## What's new in 0.1.1
+### nomad-server 0.1.1
 
 - Maze answers: pages, files or both.
 - Maze never refused, no rate limit.
@@ -494,15 +489,12 @@ Every version: [CHANGELOG.md](CHANGELOG.md).
 - Honeypot tab stays still while rows arrive.
 - Known crawlers: Clear list (nothing deleted).
 
-## Roadmap
-
-- Programs for Linux too: CLI, and APP with its own window like on Windows.
-- Integration with rBrowser2: host nodes from the browser.
-- Experimental: a fingerprint of links that do not identify (hops, interface, link settings, timing) to group the ones that probably come from the same client. An estimate, never a proof: shown, not used to block.
-
 ## Credits
 
-- [Reticulum](https://github.com/markqvist/Reticulum) and [NomadNet](https://github.com/markqvist/NomadNet) by Mark Qvist: nomad-server is built on Reticulum and serves pages the way NomadNet does. It uses the Reticulum License, as Reticulum does.
+- [nomad-server](https://github.com/fr33n0w/nomad-server) by fr33n0w: kulupulipu is nomad-server 0.1.4 with group chats added; everything else in it is fr33n0w's work.
+- [reticulum-group-chat](https://github.com/thatSFguy/reticulum-group-chat) by thatSFguy: fwdsvc, the group chat server the Groups tab runs.
+- The logo is *kulupu* (group) written inside *lipu* (page) in [sitelen pona](https://sitelen.pona.la/), the toki pona script. The wordmark is set in [Ubuntu](https://design.ubuntu.com/font) Medium (Ubuntu Font Licence 1.0) and turned into outlines, so the font is not embedded. Ubuntu is a trademark of Canonical Ltd; kulupulipu is not connected to Canonical.
+- [Reticulum](https://github.com/markqvist/Reticulum) and [NomadNet](https://github.com/markqvist/NomadNet) by Mark Qvist: kulupulipu is built on Reticulum and serves pages the way NomadNet does. It uses the Reticulum License, as Reticulum does.
 - [rns_server_page](https://github.com/SebastianObi/RNS-Tools/tree/main/rns_server_page) by Sebastian Obele: the page server this project grew out of: it began as counters, stats and a web UI added to it, then became a server of its own. It still reads its node folders and imports its `visits.json`. Its MIT notice is in [LICENSE](LICENSE).
 
 ## License

@@ -1,5 +1,7 @@
 # your nodes (identities!), settings and counters stay private
 nodes/
+groups/
+bin/
 server.cfg
 data/
 logs/
@@ -10,7 +12,7 @@ _dist/
 tests/rns/storage/
 tests/rns/interfaces/
 tests/_modes/
-nomad-data/
+kulupulipu-data/
 build/
 *.egg-info/
 dist/

@@ -53,9 +53,9 @@ def make_zip(node):
                 rel = os.path.relpath(path, node.folder).replace(os.sep, "/")
                 z.write(path, node.id + "/" + rel)
         z.writestr(node.id + "/BACKUP.txt",
-                   "nomad-server backup of node %s (%s), address %s, made %s.\n"
+                   "kulupulipu backup of node %s (%s), address %s, made %s.\n"
                    "The identity file is the node's private key: keep this zip private.\n"
-                   "Restore it with Overview > Restore from nS backup.\n"
+                   "Restore it with Overview > Restore from backup.\n"
                    % (node.id, node.name, node.address, time.strftime("%Y-%m-%d %H:%M")))
     return buf.getvalue()
 

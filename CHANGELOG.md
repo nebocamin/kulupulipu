@@ -1,5 +1,19 @@
 # Changelog
 
+## kulupulipu 0.1.0
+
+Based on nomad-server 0.1.4 by fr33n0w.
+
+- Renamed to kulupulipu: command `kulupulipu`, data in `~/.kulupulipu`, web UI on port 8485, own logo. Runs next to nomad-server.
+- Autoscan and Import also find the nodes of a nomad-server in `~/.nomad-server`.
+- Added Groups tab: LXMF group chats with reticulum-group-chat (fwdsvc).
+- One fwdsvc process per group, restarted when it stops; no Reticulum setup needed (built-in bridge).
+- Install or update fwdsvc from the UI (checksum checked).
+- Members, roles, bans, description, pins and history managed from the UI.
+- Groups in --status and in the Logs tab filter.
+
+## nomad-server history
+
 ## 0.1.4
 
 - Fixed Enabled box not stopping node.

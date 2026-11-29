@@ -64,7 +64,7 @@ const hstyle = (h) => (h === null || h === undefined ? "" : ` style="--h:${h}"`)
 $("#theme").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("ns-theme", next); } catch (e) { /* private mode */ }
+  try { localStorage.setItem("kl-theme", next); } catch (e) { /* private mode */ }
   themeLabel();
   if (tab === "stats" && lastStats) chart(lastStats);
 });
@@ -94,7 +94,7 @@ function toast(text) {
 // ---- API ----
 
 async function api(path, data) {
-  const opt = { headers: { "X-Requested-With": "nomad-server" } };
+  const opt = { headers: { "X-Requested-With": "kulupulipu" } };
   if (data !== undefined) {
     opt.method = "POST";
     opt.headers["Content-Type"] = "application/json";
@@ -130,7 +130,7 @@ $("#login-form").addEventListener("submit", async (e) => {
 
 // reload from the button: no splash again
 $("#reload").addEventListener("click", () => {
-  try { sessionStorage.setItem("ns-reload", "1"); } catch (e) { /* private mode */ }
+  try { sessionStorage.setItem("kl-reload", "1"); } catch (e) { /* private mode */ }
   location.reload();
 });
 
@@ -177,12 +177,13 @@ function setTab(name) {
   tab = name;
   $$("#tabs .tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   $$(".page").forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
-  try { localStorage.setItem("ns-tab", name); } catch (e) { /* private mode */ }
+  try { localStorage.setItem("kl-tab", name); } catch (e) { /* private mode */ }
   if (name === "overview" && overview) renderOverview();
   if (name === "stats") loadStats();
   if (name === "settings") loadSettings();
   if (name === "logs") renderLog();
   if (name === "honeypot") loadHoneypot();
+  if (name === "groups") loadGroups();
 }
 
 // ---- overview ----
@@ -408,7 +409,8 @@ $("#new-node-btn").addEventListener("click", async () => {
 
 function fillNodeSelects() {
   const nodes = overview?.nodes || [];
-  const sig = nodes.map((n) => n.id + n.name + n.type).join("|") + advanced();
+  const groups = overview?.groups || [];
+  const sig = nodes.map((n) => n.id + n.name + n.type).join("|") + advanced() + groups.map((g) => g.id + g.name).join("|");
   if (fillNodeSelects.sig === sig) return;
   fillNodeSelects.sig = sig;
   for (const sel of ["#stats-node", "#set-node", "#log-node", "#hp-node"]) {
@@ -419,7 +421,8 @@ function fillNodeSelects() {
       : sel === "#hp-node" ? nodes.filter((n) => advanced() && isHP(n)) : nodes.filter((n) => !isHP(n));
     const opts = list.map((n) => `<option value="${esc(n.id)}">${esc(n.name)}</option>`).join("");
     el.innerHTML = (sel === "#log-node" ? `<option value="">All nodes</option>` : "")
-      + (sel === "#stats-node" && list.length > 1 ? `<option value="all">All nodes (${list.length})</option>` : "") + opts;
+      + (sel === "#stats-node" && list.length > 1 ? `<option value="all">All nodes (${list.length})</option>` : "") + opts
+      + (sel === "#log-node" ? groups.map((g) => `<option value="group:${esc(g.id)}">Group: ${esc(g.name)}</option>`).join("") : "");
     if ([...el.options].some((o) => o.value === keep)) el.value = keep;
     // Stats opens on one node; All nodes only when chosen
     else if (sel === "#stats-node" && list.length) el.value = list[0].id;
@@ -646,6 +649,7 @@ async function pollLog() {
       logAfter = d.lines[d.lines.length - 1].seq;
       logRows = logRows.concat(d.lines).slice(-3000);
       if (tab === "logs") renderLog();
+      if (tab === "groups") renderGroupLog();
     }
   } catch (e) { /* offline: try again */ }
 }
@@ -687,7 +691,7 @@ async function syncAdvanced(v) {
   if (v === "") {
     // cfg from before 0.1.3: take the old browser setting once, only where honeypots exist
     let old = false;
-    try { old = localStorage.getItem("ns-advanced") === "1"; } catch (e) { /* private mode */ }
+    try { old = localStorage.getItem("kl-advanced") === "1"; } catch (e) { /* private mode */ }
     v = old && hpNodes().length ? "yes" : "no";
     await api("/api/advanced", { on: v === "yes" }).catch(() => {});
   }
@@ -744,7 +748,7 @@ const NODE_FIELDS = [
   ["limits", "requests_per_minute", "number", "Requests per minute", "Per visitor, 0 = no limit"],
   ["counter", "show_on_pages", "bool", "Counters on pages", "Fill {{visits}}, {{visits_total}} and {{visits_today}}. Requests are counted either way"],
   ["footer", "visits", "bool", "Visits line on every page", "Adds the counters at the bottom of .mu pages that have none of their own"],
-  ["footer", "watermark", "bool", "Served by nomad-server", "A small line with the project link at the bottom of .mu pages"],
+  ["footer", "watermark", "bool", "Served by kulupulipu", "A small \"served by kulupulipu\" line at the bottom of .mu pages"],
   ["footer", "center", "bool", "Center the footer", "Off = aligned left"],
 ];
 // honeypot nodes are special: their own fields, only in the Honeypot tab
@@ -780,6 +784,36 @@ const SERVER_FIELDS = [
   ["webui", "splash", "bool", "Splash screen on start", "Shows the logo for a few seconds when the web UI opens"],
   ["webui", "trust_lan", "bool", "Trust local network", "The first password can also be set from the local network (192.168.x, 10.x, 172.16-31.x). Only if you trust everyone on it. Applies at once"],
   ["blocklist", "reasons", "text", "Block reasons", "Offered when you block a peer, separated by |"],
+  ["groups", "binary", "text", "fwdsvc program", "Group chats run this file. Empty = bin/fwdsvc in the server folder, or fwdsvc in the PATH (Install fwdsvc in the Groups tab puts it there). Changing it needs a password or this computer", { placeholder: "automatic" }],
+  ["groups", "groups_dir", "text", "Groups folder", "One sub-folder per group"],
+  ["groups", "bridge_port", "number", "Group bridge port", "Local port (127.0.0.1 only) where the groups join this server's Reticulum"],
+];
+// group chats (fwdsvc): group.cfg of one group
+const GROUP_FIELDS = [
+  ["group", "name", "text", "Name", "Shown in the announces: the chat name people see in their app"],
+  ["group", "enabled", "bool", "Enabled", "Start this group with the server"],
+  ["group", "locked", "bool", "Invite only", "Only people added by an admin or mod (here with Add member, or /adduser from a chat app) can join"],
+  ["group", "admins", "text", "Admins", "LXMF addresses, separated by commas. They manage the group from their chat app: /adduser, /kick, /ban, /setinfo, /pin, /usermode. Their address is in the log line \"new sender contact\" once they write to the group", { placeholder: "none" }],
+  ["group", "mods", "text", "Mods", "LXMF addresses: /adduser, /kick, /ban, /pin", { placeholder: "none" }],
+  ["group", "max_members", "number", "Max members", "0 = no limit. Every message goes out once per member"],
+  ["group", "max_inbound_chars", "number", "Longest message", "Characters, 0 = no limit"],
+  ["group", "announce_interval", "number", "Announce every", "Minutes"],
+  ["group", "forward_attachments", "bool", "Forward attachments", "Images, reactions and replies. Off = text only"],
+  ["group", "allow_files", "bool", "Also files", "File attachments go to every member: think of slow links"],
+  ["group", "allow_audio", "bool", "Also voice messages", ""],
+  ["group", "max_attachment_kb", "number", "Largest attachment", "KB; larger ones are dropped with a note. 0 = no limit (not on LoRa)"],
+  ["group", "replay_count", "number", "Messages replayed on join", "The last messages sent to someone who joins, 0 = none"],
+  ["group", "replay_days", "number", "Replay messages up to", "Days old"],
+  ["group", "pins_on_join", "bool", "Pins on join", "Send the pinned messages after the replay"],
+  ["group", "prune_after_days", "number", "Remove inactive members after", "Days with no announce, command or message from them"],
+  ["group", "prune_silent_days", "number", "Remove silent members after", "Days with no chat message from them, 0 = never"],
+  ["group", "inbound_stamp_cost", "number", "Stamp cost", "Proof of work asked of senders against spam: 0 = none, 8 = about a second on a phone, each +1 doubles it"],
+  ["group", "enforce_inbound_stamps", "bool", "Enforce stamps", "Drop messages without a valid stamp: apps without stamps can no longer write. Watch the \"inbound stamp\" log lines first"],
+  ["group", "propagation", "bool", "Store and forward", "Messages for members who are offline go to an LXMF propagation node"],
+  ["group", "propagation_mode", "select:fallback=fallback (direct first),always=always", "Propagation mode", ""],
+  ["group", "propagation_node", "text", "Propagation node", "Destination hash of the node your members sync from; empty = picked automatically", { placeholder: "automatic" }],
+  ["group", "interfaces", "text", "Reticulum connection", "Empty = this server's Reticulum through the built-in bridge (recommended). Otherwise host:port of TCPServerInterfaces without IFAC, separated by commas", { placeholder: "built-in bridge" }],
+  ["group", "log_level", "select:debug,info,warn,error", "Log level", "What fwdsvc writes in the log; debug also lists every announce heard on the mesh"],
 ];
 
 function formHtml(fields, values, prefix) {
@@ -829,6 +863,7 @@ const UNSAVED = [
   { k: "server", name: "Server settings", tab: "settings", btn: "#server-save", is: () => formChanged(SERVER_FIELDS, "sf") },
   { k: "pw", name: "Password", tab: "settings", btn: "#pw-save", is: () => !!($("#pw1").value || $("#pw2").value) },
   { k: "hp", name: "Honeypot settings", tab: "honeypot", btn: "#hp-save", is: () => formChanged(HP_FIELDS, "hp") },
+  { k: "grp", name: "Group settings", tab: "groups", btn: "#grp-save", is: () => formChanged(GROUP_FIELDS, "gf") },
   { k: "page", name: "Page", btn: "#pm-save", is: () => pm.dirty },
 ];
 const isUnsaved = (k) => UNSAVED.find((u) => u.k === k).is();
@@ -1214,7 +1249,7 @@ $("#pw-save").addEventListener("click", async () => {
 });
 
 $("#server-stop").addEventListener("click", async () => {
-  if (!(await ask("Stop server", "<p>All nodes go offline and this page stops answering. To start it again you need the computer: <span class='mono'>python nomad_server.py</span>, the start file or the service.</p>", "Stop server", true))) return;
+  if (!(await ask("Stop server", "<p>All nodes go offline and this page stops answering. To start it again you need the computer: <span class='mono'>python kulupulipu.py</span>, the start file or the service.</p>", "Stop server", true))) return;
   try {
     await api("/api/shutdown", {});
     $("#restart-msg").textContent = "Stopped. Start it again on the server.";
@@ -1269,12 +1304,12 @@ const hpShown = (p) => hpFilter === "all" || (hpFilter === "bad" && (p.state ===
 let hpOrder = "newest";
 // the server keeps up to 60 distinct pages per connection
 const HP_PAGES = 60;
-try { hpOrder = localStorage.getItem("ns-hp-order") === "oldest" ? "oldest" : "newest"; } catch (e) { /* private mode */ }
+try { hpOrder = localStorage.getItem("kl-hp-order") === "oldest" ? "oldest" : "newest"; } catch (e) { /* private mode */ }
 document.addEventListener("click", (e) => {
   const o = e.target.closest("[data-hpo]");
   if (!o || o.dataset.hpo === hpOrder) return;
   hpOrder = o.dataset.hpo;
-  try { localStorage.setItem("ns-hp-order", hpOrder); } catch (err) { /* private mode */ }
+  try { localStorage.setItem("kl-hp-order", hpOrder); } catch (err) { /* private mode */ }
   hpOpen.clear();
   document.querySelectorAll("#hp-peers details.hp-pages[open]").forEach((d) => { d.open = false; });
   loadHoneypot();
@@ -1680,7 +1715,7 @@ const shortPath = (x) => x.replace(/^\/(page|file)\//, "");
 function peersText() {
   const rows = hpAll.filter(hpShown);
   const filter = { all: "all", bad: "caught or blocked", online: "online", id: "identified", anon: "not identified" }[hpFilter];
-  const out = [`# nomad-server honeypot peer connections, ${fullTime(Date.now() / 1000)}`,
+  const out = [`# kulupulipu honeypot peer connections, ${fullTime(Date.now() / 1000)}`,
                `# ${rows.length} ${rows.length === 1 ? "peer" : "peers"}, filter: ${filter}, ${hpOrder === "oldest" ? "oldest" : "newest"} first`];
   for (const p of rows) {
     const b = p.who && blocked[p.who];
@@ -1707,7 +1742,7 @@ function took(h) {
 }
 
 function crawlersText() {
-  const out = [`# nomad-server known crawlers, ${fullTime(Date.now() / 1000)}`,
+  const out = [`# kulupulipu known crawlers, ${fullTime(Date.now() / 1000)}`,
                `# ${crawlerRows.length} ${crawlerRows.length === 1 ? "crawler" : "crawlers"}, last seen first`];
   for (const [who, c] of crawlerRows) {
     const hps = Object.values(c.honeypots || {});
@@ -1721,7 +1756,7 @@ function crawlersText() {
   return out;
 }
 
-$("#hp-export").addEventListener("click", () => saveText(`nomad-server-honeypot-peers-${fileStamp()}.txt`, peersText()));
+$("#hp-export").addEventListener("click", () => saveText(`kulupulipu-honeypot-peers-${fileStamp()}.txt`, peersText()));
 $("#cr-hide").addEventListener("click", async () => {
   if (!(await ask("Clear list", "<p>The known crawlers leave this list. <b>Nothing is deleted</b>: they stay in the file and stay caught (the maze goes on), and a crawler that comes back shows here again with all its data, old and new.</p>", "Clear list"))) return;
   try {
@@ -1732,12 +1767,12 @@ $("#cr-hide").addEventListener("click", async () => {
   }
   loadCrawlers();
 });
-$("#cr-export").addEventListener("click", () => saveText(`nomad-server-known-crawlers-${fileStamp()}.txt`, crawlersText()));
+$("#cr-export").addEventListener("click", () => saveText(`kulupulipu-known-crawlers-${fileStamp()}.txt`, crawlersText()));
 
 // ---- backup and identity ----
 
 async function download(url) {
-  const r = await fetch(url, { headers: { "X-Requested-With": "nomad-server" } });
+  const r = await fetch(url, { headers: { "X-Requested-With": "kulupulipu" } });
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.statusText);
   const name = /filename="([^"]+)"/.exec(r.headers.get("Content-Disposition") || "")?.[1] || "download";
   const a = document.createElement("a");
@@ -1750,7 +1785,7 @@ async function download(url) {
 }
 
 async function postFile(url, file) {
-  const r = await fetch(url, { method: "POST", headers: { "X-Requested-With": "nomad-server", "Content-Type": "application/octet-stream" }, body: file });
+  const r = await fetch(url, { method: "POST", headers: { "X-Requested-With": "kulupulipu", "Content-Type": "application/octet-stream" }, body: file });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) showLogin();
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -1813,7 +1848,7 @@ $("#restore-file").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f) return;
-  if (!(await ask("Restore from nS backup", `<p>A new node is created from <b>${esc(f.name)}</b>, a backup made by nomad-server (Backup node), with the identity, address, pages and counters in it. It is refused if another node already uses that identity.</p>`, "Restore node"))) return;
+  if (!(await ask("Restore from backup", `<p>A new node is created from <b>${esc(f.name)}</b>, a backup made by kulupulipu or nomad-server (Backup node), with the identity, address, pages and counters in it. It is refused if another node already uses that identity.</p>`, "Restore node"))) return;
   try {
     const r = await postFile("/api/nodes/restore", f);
     toast(`Node ${r.id} restored, address ${r.address}`);
@@ -1837,7 +1872,7 @@ function viaText(v) {
 
 const imp = { step: "choose", items: [], pick: null, dir: null, busy: false };
 const FOLDER_ICON = '<svg class="fi" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 5.5a1 1 0 0 1 1-1h4l1.8 2h7.2a1 1 0 0 1 1 1v7.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/></svg>';
-const KIND = { nomadnet: "NomadNet", "nomad-server": "nomad-server", server: "page server" };
+const KIND = { nomadnet: "NomadNet", "nomad-server": "nomad-server or kulupulipu", server: "page server" };
 
 function impFound(i) {
   const what = `${i.mu} page${i.mu === 1 ? "" : "s"} (.mu)${i.pages > i.mu ? `, ${i.pages - i.mu} other in pages/` : ""}, ${i.files} file${i.files === 1 ? "" : "s"}, ${size(i.size)}`;
@@ -1896,7 +1931,7 @@ function impRender() {
     const where = d.path ? `, starting from <span class="mono">${esc(d.path)}</span>` : "";
     const note = imp.sending ? esc(imp.sending)
       : imp.picking ? "Choose the folder in the window that opened…"
-      : d.can_pick ? `<b>Browse folders on this computer</b> opens the folder window of this computer (${host}, where nomad-server runs)${where}.`
+      : d.can_pick ? `<b>Browse folders on this computer</b> opens the folder window of this computer (${host}, where kulupulipu runs)${where}.`
       : `<b>Browse folders on your device</b> opens the folder window of the device you are using now, not of ${host}. The folder you choose is sent to the server: only identity, settings, pages and files.`;
     const crumbs = (d.crumbs || []).map((c, k, a) => k === a.length - 1 ? `<span class="imp-crumb cur">${esc(c.name)}</span>`
       : `<button class="imp-crumb" data-dir="${esc(c.path)}" title="${esc(c.path)}">${esc(c.name)}</button>`).join(`<span class="imp-sep">›</span>`);
@@ -1926,7 +1961,7 @@ function impRender() {
 function impErrorHtml(msg) {
   const pw = /password/i.test(msg);
   return `<div class="imp-found">${esc(msg)}</div>` + (pw
-    ? `<p class="muted small">From another device, importing needs a web UI password: set it in <b>Settings &gt; Web UI password</b> on the computer running nomad-server, log in again, then retry. Or import from that computer.</p>`
+    ? `<p class="muted small">From another device, importing needs a web UI password: set it in <b>Settings &gt; Web UI password</b> on the computer running kulupulipu, log in again, then retry. Or import from that computer.</p>`
     : "");
 }
 
@@ -2234,7 +2269,7 @@ $("#pm-file").addEventListener("change", async (e) => {
   for (const f of list) {
     const path = joinPath(pm.folder.dir, f.name);
     const r = await fetch(`/api/files/upload?node=${encodeURIComponent(pm.node)}&root=${pm.folder.root}&path=${encodeURIComponent(path)}`,
-      { method: "POST", headers: { "X-Requested-With": "nomad-server", "Content-Type": "application/octet-stream" }, body: f });
+      { method: "POST", headers: { "X-Requested-With": "kulupulipu", "Content-Type": "application/octet-stream" }, body: f });
     if (r.ok) done++;
     else toast(`${f.name}: ${(await r.json().catch(() => ({}))).error || r.statusText}`);
   }
@@ -2298,6 +2333,464 @@ function hideSplash(after) {
   }, after);
 }
 
+// ---- group chats (fwdsvc, one process per group) ----
+
+let groupsData = null;
+const curGroup = () => (groupsData?.groups || []).find((g) => g.id === $("#grp-pick").value);
+const gurl = (id, what) => `/api/group/${encodeURIComponent(id)}/${what}`;
+const nowS = () => overview?.now || Date.now() / 1000;
+// a running group restarts around changes to its files: say so where it matters
+const restartNote = (g) => (g && (g.state === "running" || g.state === "starting") ? " The group restarts for a moment." : "");
+
+async function loadGroups() {
+  let d;
+  try {
+    d = await api("/api/groups");
+  } catch (e) {
+    return;
+  }
+  groupsData = d;
+  renderGroupSetup(d);
+  renderGroups(d);
+  fillGroupPick(d);
+  loadGroupDetail();
+}
+
+function renderGroupSetup(d) {
+  const b = d.binary, br = d.bridge;
+  const row = (dot, label, val, extra = "") => `<div class="iface"><span class="dot ${dot}"></span><span class="lbl">${label}</span><span class="val">${val}</span><span>${extra}</span></div>`;
+  const install = b.asset && d.edit
+    ? `<button class="btn small ${b.path ? "ghost" : "primary"}" id="grp-install" ${b.installing ? "disabled" : ""}>${b.installing ? "Downloading..." : b.path ? "Update fwdsvc" : "Install fwdsvc"}</button>`
+    : !b.path && !b.asset ? `<a href="${esc(b.project)}" target="_blank" rel="noopener">build it from source</a>` : "";
+  const prog = b.path
+    ? row("", "fwdsvc program", `<span class="mono">${esc(b.path)}</span>${b.version ? ` · v${esc(b.version)}` : ""}`, install)
+    : row("off", "fwdsvc program", b.missing ? `Not found: <span class="mono">${esc(b.configured)}</span> (Settings, fwdsvc program)` : "Not installed yet: the groups need it to run.", install);
+  const bridge = br.error ? row("off", "Reticulum bridge", `<span class="err">${esc(br.error)}</span>`)
+    : br.up ? row("", "Reticulum bridge", `<span class="mono">127.0.0.1:${br.port}</span> · ${br.clients} ${br.clients === 1 ? "group" : "groups"} connected to this server's Reticulum`)
+    : row("idle", "Reticulum bridge", `<span class="mono">127.0.0.1:${d.bridge_port}</span> · opens when the first group starts`);
+  const html = prog + bridge;
+  if (renderGroupSetup.last !== html) {
+    $("#grp-setup").innerHTML = html;
+    renderGroupSetup.last = html;
+  }
+}
+
+function groupCard(g) {
+  const live = g.state === "running" || g.state === "starting" || !!g.retry_at;
+  const cell = (v, l) => `<div><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const cls = g.state === "starting" ? "running" : g.state;
+  return `<article class="node ${esc(cls)}" data-gid="${esc(g.id)}"${hstyle(hue(g.address))}>
+    <div class="node-top">
+      <span class="node-name">${esc(g.name)}</span>
+      <span class="state">${esc(g.state)}</span>
+      <span class="tag">${g.locked ? "invite only" : "open"}</span>
+      ${g.bridge ? "" : `<span class="tag">own Reticulum connection</span>`}
+    </div>
+    ${addrRow(g.address, "Group address")}
+    ${g.error ? `<div class="node-err">${esc(g.error)}</div>` : ""}
+    ${g.warning && !g.error ? `<div class="node-warn">${esc(g.warning)}</div>` : ""}
+    ${g.state === "stopped" ? `<div class="node-hint">Stopped: messages to the group are not delivered. Check its settings below, then press <b>Start</b> to put it online.</div>` : ""}
+    <div class="signal grp-signal">
+      <div class="grp-join">Add the address as a contact in an LXMF app and send <span class="mono">/join</span>${g.locked ? " (invite only: admins and mods add the members)" : ""}; <span class="mono">/?</span> lists the commands.${g.info ? `<div class="muted small">${esc(g.info)}</div>` : ""}</div>
+      <div class="readout">${cell(num(g.members), "members")}${cell(num(g.today), "messages today")}${cell(g.last_message ? span(nowS() - g.last_message) : "never", "since last message")}${cell(num(g.queue), "queued")}</div>
+    </div>
+    <div class="node-foot">
+      <span class="meta">${g.state === "running" && g.started ? `Up <b>${span(nowS() - g.started)}</b>` : "Not running"}${g.version ? ` · fwdsvc <b>${esc(g.version)}</b>` : ""} · <b>${num(g.banned)}</b> banned · <b>${num(g.pins)}</b> pinned</span>
+      ${live ? `<button class="btn small" data-gact="restart">Restart</button><button class="btn small ghost" data-gact="stop">Stop</button>` : `<button class="btn small primary" data-gact="start">Start</button>`}
+      <button class="btn small ghost" data-gact="manage">Manage</button>
+      <button class="btn small ghost danger" data-gact="delete">Remove</button>
+    </div>
+  </article>`;
+}
+
+function renderGroups(d) {
+  const gs = d.groups;
+  const sum = (k) => gs.reduce((a, g) => a + (g[k] || 0), 0);
+  $("#grp-strip").classList.toggle("hidden", !gs.length);
+  $("#grp-strip").innerHTML = cells([
+    [`${gs.filter((g) => g.state === "running").length}/${gs.length}`, "groups running"],
+    [num(sum("members")), "members"],
+    [num(sum("today")), "messages today", "amber"],
+    [num(sum("history")), "messages kept for replay"],
+    [num(sum("queue")), "waiting for delivery"],
+  ]);
+  $("#groups").innerHTML = gs.length ? gs.map(groupCard).join("")
+    : `<div class="panel empty">No groups yet. Create one with Create group: it gets its own address and stays stopped until you press Start.</div>`;
+}
+
+function fillGroupPick(d) {
+  const el = $("#grp-pick");
+  const sig = d.groups.map((g) => g.id + g.name).join("|");
+  if (fillGroupPick.sig !== sig) {
+    fillGroupPick.sig = sig;
+    const keep = el.value;
+    el.innerHTML = d.groups.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    if ([...el.options].some((o) => o.value === keep)) el.value = keep;
+  }
+  $("#grp-detail").classList.toggle("hidden", !d.groups.length);
+  const g = curGroup();
+  if (g) $("#grp-dot").setAttribute("style", `--h:${hue(g.address)}`);
+  else $("#grp-dot").removeAttribute("style");
+}
+
+function renderGroupForm(force) {
+  const g = curGroup();
+  if (!force && renderGroupForm.shown === (g && g.id) && $("#grp-form").children.length) return;
+  renderGroupForm.shown = g && g.id;
+  $("#grp-form").innerHTML = g ? formHtml(GROUP_FIELDS, g.settings, "gf") : "";
+  $("#grp-msg").textContent = "";
+  $("#grp-info").value = $("#grp-info").dataset.orig = g ? g.info : "";
+  loadGroupDetail.sig = null;
+  updateUnsaved();
+}
+
+async function loadGroupDetail() {
+  const g = curGroup();
+  if (!g) return;
+  renderGroupForm();
+  $("#grp-note").textContent = g.state === "running" ? `Running, pid ${g.pid}` : g.state === "starting" ? "Starting" : g.state === "error" ? "Not running: see the error above" : "Stopped";
+  $("#grp-folder").textContent = g.folder;
+  $("#grp-open").classList.toggle("hidden", !groupsData?.can_open);
+  // the description field follows the group unless it is being edited
+  const info = $("#grp-info");
+  if (document.activeElement !== info && info.value === info.dataset.orig) info.value = info.dataset.orig = g.info;
+  renderGroupLog();
+  if (loadGroupDetail.busy) return;
+  loadGroupDetail.busy = true;
+  let m, h;
+  try {
+    [m, h] = await Promise.all([api(gurl(g.id, "members")), api(gurl(g.id, "history") + "?limit=100")]);
+  } catch (e) {
+    return;
+  } finally {
+    loadGroupDetail.busy = false;
+  }
+  if (g.id !== $("#grp-pick").value) return;
+  const sig = JSON.stringify([m, h]);
+  if (sig === loadGroupDetail.sig) return;
+  loadGroupDetail.sig = sig;
+  renderMembers(g, m);
+  renderPins(h);
+  renderGroupHistory(h);
+}
+
+function renderMembers(g, m) {
+  $("#grp-mcount").textContent = `${num(m.members.length)} ${m.members.length === 1 ? "member" : "members"}${g.settings.group.max_members > 0 ? ` of ${num(g.settings.group.max_members)}` : ""}`;
+  $("#grp-members").innerHTML = m.members.length
+    ? `<div class="table-wrap"><table class="grp-mem"><tr><th>Member</th><th>Role</th><th class="n">Last seen</th><th></th></tr>${m.members.map((r) => `<tr>
+        <td><span class="nick">${esc(r.nick || r.hash.slice(0, 8))}</span>${r.paused ? ` <span class="flag">paused</span>` : ""}${r.invited ? ` <span class="flag">invited</span>` : ""}${r.text_only ? ` <span class="flag">text only</span>` : ""}<div class="who">${esc(r.hash)}</div></td>
+        <td>${r.role ? `<span class="badge role-${esc(r.role)}" title="${r.cfg_role ? "From the settings (Admins, Mods)" : "Given in the chat or here"}">${esc(r.role)}</span>` : `<span class="muted small">member</span>`}</td>
+        <td class="n">${r.last_seen ? `${stamp(r.last_seen)}<div class="muted small">${ago(r.last_seen)}</div>` : "never"}</td>
+        <td><div class="acts" data-who="${esc(r.hash)}" data-nick="${esc(r.nick)}" data-role="${esc(r.role)}" data-cfgrole="${esc(r.cfg_role)}">
+          <button class="btn-unblock" data-mact="role">Role</button><button class="btn-unblock" data-mact="nick">Rename</button>${r.paused ? `<button class="btn-unblock" data-mact="resume">Resume</button>` : ""}<button class="btn-block" data-mact="kick">Remove</button><button class="btn-block" data-mact="ban">Ban</button>
+        </div></td></tr>`).join("")}</table></div>`
+    : `<div class="empty">No members yet: people join by sending <span class="mono">/join</span> to the group address${g.locked ? ", or are added by an admin" : ""}.</div>`;
+  $("#grp-banned").innerHTML = m.banned.length
+    ? m.banned.map((h) => `<div class="grp-pin"><span class="who-cell">${esc(h)}</span><span class="acts" data-who="${esc(h)}"><button class="btn-unblock" data-mact="unban">Unban</button></span></div>`).join("")
+    : `<div class="empty">Nobody is banned.</div>`;
+}
+
+function renderPins(h) {
+  $("#grp-pins").innerHTML = h.pins.length
+    ? h.pins.map((p, i) => `<div class="grp-pin"><span>${esc(p.text)}<div class="muted small">${p.at ? stamp(p.at) : ""}${p.by_nick ? ` · ${esc(p.by_nick)}` : ""}</div></span><button class="btn-block" data-unpin="${i}">Unpin</button></div>`).join("")
+    : `<div class="empty">Nothing pinned.</div>`;
+}
+
+function renderGroupHistory(h) {
+  $("#grp-history").innerHTML = h.messages.length
+    ? h.messages.map((x) => `<div class="grp-msg"><div class="meta">${x.at ? stamp(x.at) : ""} · <b>${esc(x.nick || "?")}</b> ${esc((x.hash || "").slice(0, 8))}</div><div class="tx">${esc(x.text)}</div></div>`).join("")
+    : `<div class="empty">No messages yet.</div>`;
+}
+
+function renderGroupLog() {
+  const g = curGroup();
+  const box = $("#grp-log");
+  if (!g || !box) return;
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  const rows = logRows.filter((r) => r.node === "group:" + g.id).slice(-300);
+  const key = `${g.id}|${rows.length ? rows[rows.length - 1].seq : 0}`;
+  if (renderGroupLog.key === key) return;
+  renderGroupLog.key = key;
+  box.innerHTML = rows.length ? rows.map((r) => {
+    const t = new Date(r.t * 1000);
+    const ts = t.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" }) + " " + t.toLocaleTimeString("en-GB");
+    return `<div class="ln ${esc(r.kind)}"><span class="t">${ts}</span><span class="nd">fwdsvc</span><span class="tx">${esc(r.text)}</span></div>`;
+  }).join("") : `<div class="empty">No log lines for this group since the page opened.</div>`;
+  if (atEnd || !renderGroupLog.scrolled) box.scrollTop = box.scrollHeight;
+  renderGroupLog.scrolled = true;
+}
+
+$("#grp-pick").addEventListener("change", () => switchForm("#grp-pick", "grp", renderGroupForm.shown, () => {
+  renderGroupForm(true);
+  renderGroupLog.scrolled = false;
+  if (groupsData) fillGroupPick(groupsData);
+  loadGroupDetail();
+}));
+
+$("#grp-new").addEventListener("click", async () => {
+  const ok = await ask("New group", `<div class="form"><div class="field"><label for="ng-name">Name</label><input id="ng-name" type="text" maxlength="60" placeholder="My group"></div></div><p class="muted small">Creates a folder with a new identity: its address is the group's address. The group stays stopped: choose its settings (invite only, admins...), then press Start.</p>`, "Create group");
+  const name = $("#ng-name")?.value.trim();
+  if (!ok || !name) return;
+  try {
+    const r = await api("/api/groups/new", { name });
+    toast("Group created, stopped: check its settings, then press Start");
+    await loadGroups();
+    $("#grp-pick").value = r.id;
+    renderGroupForm(true);
+    fillGroupPick(groupsData);
+    loadGroupDetail();
+    loadOverview();
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+});
+
+$("#grp-setup").addEventListener("click", async (e) => {
+  const btn = e.target.closest("#grp-install");
+  if (!btn) return;
+  const b = groupsData?.binary || {};
+  const running = (groupsData?.groups || []).filter((g) => g.state === "running").length;
+  const body = `<p>Downloads the latest <b>fwdsvc</b> release for this computer (<span class="mono">${esc(b.asset)}</span>) from GitHub, checks it against the release's SHA256SUMS and puts it in <span class="mono">${esc(b.install_dir)}</span>.</p>`
+    + (b.configured ? `<p>Settings, fwdsvc program points to <span class="mono">${esc(b.configured)}</span>: empty it to use the downloaded one.</p>` : "")
+    + (running ? `<p>Running groups keep the version they started with until they restart.</p>` : "");
+  if (!(await ask(b.path ? "Update fwdsvc" : "Install fwdsvc", body, b.path ? "Download and update" : "Download and install"))) return;
+  btn.disabled = true;
+  btn.textContent = "Downloading...";
+  try {
+    const r = await api("/api/groups/install", {});
+    toast(`fwdsvc ${r.version} installed`);
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+  renderGroupSetup.last = null;
+  loadGroups();
+});
+
+$("#groups").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-copy]")) return;
+  const b = e.target.closest("[data-gact]");
+  if (!b) return;
+  const id = b.closest(".node").dataset.gid;
+  const act = b.dataset.gact;
+  const g = (groupsData?.groups || []).find((x) => x.id === id);
+  if (!g) return;
+  if (act === "manage") {
+    if ($("#grp-pick").value !== id) {
+      const before = $("#grp-pick").value;
+      $("#grp-pick").value = id;
+      await switchForm("#grp-pick", "grp", before, () => { renderGroupForm(true); renderGroupLog.scrolled = false; fillGroupPick(groupsData); loadGroupDetail(); });
+    }
+    return $("#grp-detail").scrollIntoView({ behavior: "smooth" });
+  }
+  const confirmText = {
+    stop: ["Stop group", `<p><b>${esc(g.name)}</b> stops: messages sent to it are not delivered until you start it again (senders' apps retry for a while).</p>`, "Stop group"],
+    restart: ["Restart group", `<p><b>${esc(g.name)}</b> restarts with its current settings: a pause of a few seconds.</p>`, "Restart group"],
+    delete: ["Remove group", `<p><b>${esc(g.name)}</b> stops and its folder (identity, members, history) moves to <span class="mono">groups/.trash</span>. Nothing is deleted.</p>`, "Remove"],
+  }[act];
+  if (confirmText && !(await ask(confirmText[0], confirmText[1], confirmText[2], true))) return;
+  b.disabled = true;
+  try {
+    await api(gurl(id, act), {});
+    toast({ start: "Group starting", stop: "Group stopped", restart: "Group restarting", delete: "Group moved to groups/.trash" }[act]);
+    if (act === "delete") { fillGroupPick.sig = null; renderGroupForm.shown = null; }
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+  await loadGroups();
+  loadOverview();
+});
+
+async function groupMember(act, who, value = "") {
+  const g = curGroup();
+  if (!g) return;
+  try {
+    await api(gurl(g.id, "member"), { act, who, value });
+    toast({ kick: "Member removed", ban: "Banned", unban: "Unbanned", add: "Member added", role: "Role changed", nick: "Nickname changed", resume: "Member resumed" }[act] || "Done");
+    return true;
+  } catch (err) {
+    toast("Error: " + err.message);
+    return false;
+  } finally {
+    loadGroupDetail.sig = null;
+    loadGroups();
+  }
+}
+
+async function onMemberAction(e) {
+  const b = e.target.closest("[data-mact]");
+  if (!b) return;
+  const box = b.closest("[data-who]");
+  const who = box.dataset.who, nick = box.dataset.nick || who.slice(0, 8), act = b.dataset.mact;
+  const g = curGroup();
+  const rs = restartNote(g);
+  if (act === "role") {
+    const cfg = box.dataset.cfgrole;
+    const cur = box.dataset.role || "user";
+    const ok = await ask(`Role of ${nick}`, `<div class="form"><div class="field"><label for="mr-role">Role</label><select id="mr-role">${["user", "mod", "admin"].map((r) => `<option value="${r}" ${r === cur ? "selected" : ""}>${r}</option>`).join("")}</select></div></div><p class="muted small">Mods can add, remove and ban members and pin messages; admins also set the description and roles.${cfg ? ` <b>${esc(nick)}</b> is ${esc(cfg)} in the settings (Admins, Mods): that role stays as long as the address is listed there.` : ""}${rs}</p>`, "Set role");
+    if (ok) await groupMember("role", who, $("#mr-role").value);
+  } else if (act === "nick") {
+    const ok = await ask(`Rename ${nick}`, `<div class="form"><div class="field"><label for="mr-nick">Nickname</label><input id="mr-nick" type="text" maxlength="24" value="${esc(box.dataset.nick || "")}"></div></div><p class="muted small">1-24 letters, digits, - or _.${rs}</p>`, "Rename");
+    if (ok) await groupMember("nick", who, $("#mr-nick").value.trim());
+  } else {
+    const text = {
+      kick: ["Remove member", `<p><b>${esc(nick)}</b> leaves the group.${g?.locked ? " The group is invite only: they cannot come back unless added again." : " They can join again with /join."}${rs}</p>`, "Remove"],
+      ban: ["Ban member", `<p><b>${esc(nick)}</b> leaves the group and everything they send is dropped, until unbanned.${rs}</p>`, "Ban"],
+      unban: ["Unban", `<p><span class="mono">${esc(who)}</span> can write and join again.${rs}</p>`, "Unban"],
+      resume: ["Resume member", `<p><b>${esc(nick)}</b> paused the group with /pause: they get the messages again.${rs}</p>`, "Resume"],
+    }[act];
+    if (text && await ask(text[0], text[1], text[2], act === "kick" || act === "ban")) await groupMember(act, who);
+  }
+}
+$("#grp-members").addEventListener("click", onMemberAction);
+$("#grp-banned").addEventListener("click", onMemberAction);
+
+$("#grp-add").addEventListener("click", async () => {
+  const who = $("#grp-add-hash").value.trim().toLowerCase();
+  if (!who) return $("#grp-add-hash").focus();
+  if (!(await ask("Add member", `<p><span class="mono">${esc(who)}</span> becomes a member and gets the group's messages from now on.${restartNote(curGroup())}</p>`, "Add member"))) return;
+  if (await groupMember("add", who, $("#grp-add-nick").value.trim())) $("#grp-add-hash").value = $("#grp-add-nick").value = "";
+});
+
+$("#grp-ban").addEventListener("click", async () => {
+  const who = $("#grp-ban-hash").value.trim().toLowerCase();
+  if (!who) return $("#grp-ban-hash").focus();
+  if (!(await ask("Ban address", `<p><span class="mono">${esc(who)}</span> cannot join or write to the group, member or not.${restartNote(curGroup())}</p>`, "Ban", true))) return;
+  if (await groupMember("ban", who)) $("#grp-ban-hash").value = "";
+});
+
+$("#grp-info-save").addEventListener("click", async () => {
+  const g = curGroup();
+  if (!g) return;
+  const text = $("#grp-info").value.trim();
+  const rs = restartNote(g);
+  if (rs && !(await ask("Save description", `<p>${rs.trim()}</p>`, "Save"))) return;
+  try {
+    await api(gurl(g.id, "info"), { text });
+    $("#grp-info").dataset.orig = text;
+    toast("Description saved");
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+  loadGroups();
+});
+
+$("#grp-pin").addEventListener("click", async () => {
+  const g = curGroup();
+  const text = $("#grp-pin-text").value.trim();
+  if (!g || !text) return $("#grp-pin-text").focus();
+  const rs = restartNote(g);
+  if (rs && !(await ask("Pin message", `<p>${rs.trim()}</p>`, "Pin"))) return;
+  try {
+    await api(gurl(g.id, "pin"), { text });
+    $("#grp-pin-text").value = "";
+    toast("Pinned");
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+  loadGroupDetail.sig = null;
+  loadGroups();
+});
+
+$("#grp-pins").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-unpin]");
+  const g = curGroup();
+  if (!b || !g) return;
+  if (!(await ask("Unpin", `<p>The pinned message is removed.${restartNote(g)}</p>`, "Unpin", true))) return;
+  try {
+    await api(gurl(g.id, "unpin"), { index: Number(b.dataset.unpin) });
+    toast("Unpinned");
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+  loadGroupDetail.sig = null;
+  loadGroups();
+});
+
+$("#grp-hist-clear").addEventListener("click", async () => {
+  const g = curGroup();
+  if (!g || !(await ask("Clear history", `<p>The messages kept for replay are deleted: new members of <b>${esc(g.name)}</b> get no old messages.${restartNote(g)}</p>`, "Clear history", true))) return;
+  try {
+    await api(gurl(g.id, "clear_history"), {});
+    toast("History cleared");
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+  loadGroupDetail.sig = null;
+  loadGroups();
+});
+
+$("#grp-save").addEventListener("click", async () => {
+  const g = curGroup();
+  if (!g) return;
+  const vals = formValues(GROUP_FIELDS, "gf");
+  if (!Object.keys(vals).length) return ($("#grp-msg").textContent = "Nothing changed.");
+  try {
+    const r = await api(gurl(g.id, "settings"), vals);
+    let msg = r.applied ? `Saved, group ${r.applied}.` : "Saved.";
+    renderGroupForm.shown = null;
+    if (r.restart) {
+      if (await ask("Restart group", `<p><b>${esc(g.name)}</b> keeps the old settings until it restarts. Restart it now? A pause of a few seconds.</p>`, "Restart now")) {
+        await api(gurl(g.id, "restart"), {});
+        msg = "Saved and restarted.";
+      } else {
+        msg = "Saved: applies when the group restarts.";
+      }
+    }
+    await loadGroups();
+    renderGroupForm(true);
+    $("#grp-msg").textContent = msg;
+    loadOverview();
+  } catch (err) {
+    $("#grp-msg").textContent = "Error: " + err.message;
+  }
+});
+
+$("#grp-toml").addEventListener("click", async () => {
+  const g = curGroup();
+  if (!g) return;
+  try {
+    const r = await fetch(gurl(g.id, "toml"), { headers: { "X-Requested-With": "kulupulipu" } });
+    const text = await r.text();
+    if (!r.ok) throw new Error((() => { try { return JSON.parse(text).error; } catch (e) { return r.statusText; } })());
+    $("#dlg").classList.add("wide");
+    await ask(`config.toml of ${g.name}`, `<p class="muted small">Written at every start from the saved settings (unsaved changes are not in it).</p><pre class="toml">${esc(text)}</pre>`, "Close");
+    $("#dlg").classList.remove("wide");
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+});
+
+$("#grp-open").addEventListener("click", async () => {
+  const g = curGroup();
+  if (g) await api("/api/open_folder", { target: "group", group: g.id }).catch((err) => toast("Error: " + err.message));
+});
+
+$("#grp-id-export").addEventListener("click", async () => {
+  const g = curGroup();
+  if (!g || !(await ask("Export identity", "<p>The file is the group's private key: whoever has it can run a group with this address. Keep it private.</p>", "Export"))) return;
+  try {
+    toast(`Saved ${await download(gurl(g.id, "identity"))}`);
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+});
+
+$("#grp-delete").addEventListener("click", async () => {
+  const g = curGroup();
+  if (!g || !(await ask("Remove group", `<p><b>${esc(g.name)}</b> stops and its folder (identity, members, history) moves to <span class="mono">groups/.trash</span>. Nothing is deleted.</p>`, "Remove group", true))) return;
+  try {
+    await api(gurl(g.id, "delete"), {});
+    toast("Group moved to groups/.trash");
+    fillGroupPick.sig = null;
+    renderGroupForm.shown = null;
+  } catch (err) {
+    toast("Error: " + err.message);
+  }
+  await loadGroups();
+  renderGroupForm(true);
+  loadOverview();
+});
+
 async function boot() {
   let s;
   try {
@@ -2306,7 +2799,7 @@ async function boot() {
     return setTimeout(boot, 3000);
   }
   let again = false;
-  try { again = !!sessionStorage.getItem("ns-reload"); sessionStorage.removeItem("ns-reload"); } catch (e) { /* private mode */ }
+  try { again = !!sessionStorage.getItem("kl-reload"); sessionStorage.removeItem("kl-reload"); } catch (e) { /* private mode */ }
   hideSplash(s.splash && !again ? 2000 : 0);
   if (!s.ok) return showLogin();
   $("#login").classList.add("hidden");
@@ -2315,7 +2808,7 @@ async function boot() {
   await loadBlocked();
   await loadOverview();
   let saved = "overview";
-  try { saved = localStorage.getItem("ns-tab") || "overview"; } catch (e) { /* private mode */ }
+  try { saved = localStorage.getItem("kl-tab") || "overview"; } catch (e) { /* private mode */ }
   // the Honeypot tab only exists in advanced mode
   if (saved === "honeypot" && !advanced()) saved = "overview";
   setTab(saved);
@@ -2325,6 +2818,7 @@ async function boot() {
     setInterval(pollLog, 1500);
     setInterval(() => { if (tab === "stats") loadStats(); }, 10000);
     setInterval(() => { if (tab === "honeypot") loadHoneypot(); }, 5000);
+    setInterval(() => { if (tab === "groups") loadGroups(); }, 3000);
     pollLog();
   }
 }

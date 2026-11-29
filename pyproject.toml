@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nomad-server"
+name = "kulupulipu"
 dynamic = ["version"]
-description = "Many NomadNet nodes in one process, with a web UI"
+description = "NomadNet nodes and LXMF group chats in one process, with a web UI (based on nomad-server)"
 readme = "README.md"
 requires-python = ">=3.8"
 license = { file = "LICENSE" }
@@ -15,17 +15,17 @@ dependencies = ["rns>=1.0.0"]
 images = ["pillow"]
 
 [project.urls]
-Homepage = "https://github.com/fr33n0w/nomad-server"
+Upstream = "https://github.com/fr33n0w/nomad-server"
 
 [project.scripts]
-nomad-server = "nomad_server:main"
+kulupulipu = "kulupulipu:main"
 
 [tool.setuptools]
-py-modules = ["nomad_server"]
-packages = ["nserver"]
+py-modules = ["kulupulipu"]
+packages = ["kserver"]
 
 [tool.setuptools.package-data]
-nserver = ["web/*", "bait/*"]
+kserver = ["web/*", "bait/*"]
 
 [tool.setuptools.dynamic]
-version = { attr = "nserver.VERSION" }
+version = { attr = "kserver.VERSION" }

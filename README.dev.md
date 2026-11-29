@@ -1,15 +1,15 @@
-# nomad-server - developer notes
+# kulupulipu - developer notes
 
 ## Layout
 
 ```
-nomad_server.py      entry point and console commands
-nserver/server.py    one RNS instance, loads nodes/<id>/, jobs every 5 s, restart
-nserver/node.py      one node: destination, request handlers, plugin, visitors
-nserver/stats.py     persistent counters (data/stats.json of each node)
-nserver/webui.py     HTTP server + JSON API (standard library)
-nserver/web/         the web UI (no external libraries, strict CSP)
-nserver/config.py    INI files, edited line by line to keep comments
+kulupulipu.py      entry point and console commands
+kserver/server.py    one RNS instance, loads nodes/<id>/, jobs every 5 s, restart
+kserver/node.py      one node: destination, request handlers, plugin, visitors
+kserver/stats.py     persistent counters (data/stats.json of each node)
+kserver/webui.py     HTTP server + JSON API (standard library)
+kserver/web/         the web UI (no external libraries, strict CSP)
+kserver/config.py    INI files, edited line by line to keep comments
 tests/test_server.py end-to-end test on a private Reticulum (tests/rns)
 ```
 
@@ -51,7 +51,7 @@ Per link, not per identity: unidentified visitors all have identity None and wou
 
 - no password: open to whoever can reach host:port (default 127.0.0.1)
 - password: pbkdf2-sha256 200k in server.cfg, session cookie HttpOnly + SameSite=Strict, 10 wrong tries in 5 minutes block login
-- every POST needs `X-Requested-With: nomad-server` (a cross-site form cannot set it)
+- every POST needs `X-Requested-With: kulupulipu` (a cross-site form cannot set it)
 - console commands use the token in `data/.token` (0600), rewritten at each start
 - all text from the network (announce names) is escaped in the UI
 
@@ -73,13 +73,13 @@ Starts rnsd on tests/rns (ports 37490/37491, no interfaces), the server in tests
 
 Nuitka 4.3 `--standalone`, from the files of the published tree (not from a working copy), RNS pinned to the version the release is tested with.
 
-Common options: `--include-package=nserver --include-package=RNS --include-package-data=RNS --include-data-dir=nserver/web=nserver/web --include-data-dir=nserver/bait=nserver/bait --nofollow-import-to=pytest`.
+Common options: `--include-package=kserver --include-package=RNS --include-package-data=RNS --include-data-dir=kserver/web=kserver/web --include-data-dir=kserver/bait=kserver/bait --nofollow-import-to=pytest`.
 
 | Program | Entry | Extra |
 |---|---|---|
-| CLI Windows | `nomad_server.py` | `--enable-plugin=tk-inter` (folder chooser), icon `nserver/web/nomad-server.ico`, version info |
-| APP Windows | `nomad_server_app.py` | as CLI + `--windows-console-mode=disable --include-module=nomad_server`; pywebview installed in the build Python, Nuitka's own plugin takes it |
-| CLI Linux (built and tested, not released yet) | `nomad_server.py` | `--nofollow-import-to=tkinter`: the folder chooser is zenity or kdialog, tkinter only from source |
+| CLI Windows | `kulupulipu.py` | `--enable-plugin=tk-inter` (folder chooser), icon `kserver/web/kulupulipu.ico`, version info |
+| APP Windows | `kulupulipu_app.py` | as CLI + `--windows-console-mode=disable --include-module=kulupulipu`; pywebview installed in the build Python, Nuitka's own plugin takes it |
+| CLI Linux (built and tested, not released yet) | `kulupulipu.py` | `--nofollow-import-to=tkinter`: the folder chooser is zenity or kdialog, tkinter only from source |
 
 Built on Windows with MinGW downloaded by Nuitka, on Linux (Debian 13, Python 3.13) in a venv with `nuitka rns ordered-set zstandard patchelf` from pip: no sudo, no system packages.
 
@@ -90,3 +90,30 @@ The base folder is the program's folder (`__compiled__`), or `--base`. The compi
 Checks: `NS_EXE=<cli program> python tests/test_server.py` and `tests/test_modes.py` run the same tests against the program (the `--set-password` checks only from source); the APP window is checked by starting it, capturing only its own window, closing it and checking that the server stopped.
 
 Not done yet: APP for Linux. pywebview on Linux needs GTK + WebKit2 (system libraries, hard to bundle) or Qt (PySide6 + QtWebEngine, ~300 MB), and a desktop to test it. Until then the Linux CLI with `--app` opens Edge, Chrome or Chromium in `--app` mode, else the default browser.
+
+## Logo
+
+`tools/make_logo.py` draws the logo files in `kserver/web/` (splash, logo, icon; with `--raster` also `icon-256.png` and `kulupulipu.ico`). It needs `pip install fonttools uharfbuzz`, the Ubuntu font (`fonts-ubuntu`, or `UBUNTU_FONT=/path/Ubuntu-M.ttf`), and for `--raster` also playwright with chromium, and pillow. Colours and shapes are at the top of the file.
+
+## Repositories and keeping up with upstream
+
+kulupulipu keeps the whole history of nomad-server, so upstream changes merge in with git.
+
+| Remote | Repository | What for |
+|---|---|---|
+| `origin` | [nebocamin/kulupulipu](https://github.com/nebocamin/kulupulipu) | this project |
+| `upstream` | [fr33n0w/nomad-server](https://github.com/fr33n0w/nomad-server) | the original, to merge its new versions |
+| `fork` | [nebocamin/nomad-server](https://github.com/nebocamin/nomad-server) | unchanged fork of the original: GitHub's *Sync fork* keeps it current, and pull requests to fr33n0w start from branches there |
+
+The group chat server is [thatSFguy/reticulum-group-chat](https://github.com/thatSFguy/reticulum-group-chat), forked to [nebocamin/reticulum-group-chat](https://github.com/nebocamin/reticulum-group-chat). kulupulipu does not include its code: *Install fwdsvc* downloads the official releases.
+
+A new nomad-server version:
+
+```
+git fetch upstream
+git merge upstream/main
+```
+
+kulupulipu renamed files and folders (`nomad_server.py` to `kulupulipu.py`, `nserver/` to `kserver/`), and git follows those renames in a merge. Conflicts come from lines changed on both sides (names, port, texts). In upstream's new code, also replace `nomad-server`, `nomad_server`, `nserver`, `8484` and `NOMAD_`: `grep -rn -E "nomad[-_]server|nserver|8484|NOMAD_" --include=*.py --include=*.js --include=*.html .` lists them.
+
+To send something back to fr33n0w (for example the Groups tab), make a branch from `fork` with upstream's names, then open a pull request from `nebocamin/nomad-server`.

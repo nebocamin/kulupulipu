@@ -2,7 +2,7 @@ nodes/
 data/
 logs/
 server.cfg
-nomad-data/
+kulupulipu-data/
 tests/
 _dist/
 __pycache__/

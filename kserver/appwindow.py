@@ -1,6 +1,6 @@
 """The web UI in a window of its own (pywebview), for --app.
 
-A process of its own ("nomad_server.py --window URL"): pywebview wants the main
+A process of its own ("kulupulipu.py --window URL"): pywebview wants the main
 thread, the server keeps it for Reticulum. With --owner (the server started it)
 closing the window stops the server, also one started again by a restart; the
 window closes when the server is gone (Shut down in the UI). Without --owner
@@ -14,12 +14,12 @@ import threading
 import time
 import urllib.request
 
-from nserver import VERSION
+from kserver import VERSION
 
 WEB = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
-TITLE = "nS: Nomadnet Server v%s" % VERSION
+TITLE = "kulupulipu v%s" % VERSION
 BACKGROUND = "#0b140a"
-APP_ID = "nomad-server.App"
+APP_ID = "kulupulipu.App"
 
 
 def available():
@@ -117,7 +117,7 @@ def shutdown(url, base):
         with open(os.path.join(base, "data", ".token")) as f:
             token = f.read().strip()
         req = urllib.request.Request(url + "api/shutdown", data=json.dumps({}).encode(),
-                                     headers={"X-Token": token, "X-Requested-With": "nomad-server",
+                                     headers={"X-Token": token, "X-Requested-With": "kulupulipu",
                                               "Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=5).close()
     except Exception:
@@ -181,7 +181,7 @@ def run(url, base, owner):
     window.events.shown += shown
     window.events.closed += closed
     threading.Thread(target=watch, daemon=True).start()
-    icon = os.path.join(WEB, "nomad-server.ico")
+    icon = os.path.join(WEB, "kulupulipu.ico")
     webview.start(private_mode=False, storage_path=os.path.join(base, "data", "webview"),
                   icon=icon if os.path.isfile(icon) else None)
     if owner and answers(url):

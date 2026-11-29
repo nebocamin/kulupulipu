@@ -21,11 +21,90 @@ SERVER_DEFAULTS = {
         "splash": "yes",
         "advanced": "",
         "host": "127.0.0.1",
-        "port": "8484",
+        "port": "8485",
         "password": "",
         "trust_lan": "no",
     },
+    "groups": {
+        "binary": "",
+        "groups_dir": "groups",
+        "bridge_port": "37440",
+    },
 }
+
+# one group chat (reticulum-group-chat's fwdsvc), groups/<id>/group.cfg
+GROUP_DEFAULTS = {
+    "group": {
+        "name": "New group",
+        "enabled": "no",
+        "locked": "no",
+        "admins": "",
+        "mods": "",
+        "max_members": "512",
+        "max_inbound_chars": "500",
+        "announce_interval": "10",
+        "forward_attachments": "yes",
+        "allow_files": "no",
+        "allow_audio": "no",
+        "max_attachment_kb": "1000",
+        "replay_count": "100",
+        "replay_days": "7",
+        "pins_on_join": "yes",
+        "prune_after_days": "28",
+        "prune_silent_days": "42",
+        "inbound_stamp_cost": "0",
+        "enforce_inbound_stamps": "no",
+        "propagation": "no",
+        "propagation_mode": "fallback",
+        "propagation_node": "",
+        "interfaces": "",
+        "log_level": "info",
+    },
+}
+
+GROUP_TEMPLATE = """# Group chat run by kulupulipu with fwdsvc (reticulum-group-chat).
+# kulupulipu writes config.toml from this file at every start: change this one.
+
+[group]
+# Shown in the group's announces (the chat name in Sideband, MeshChat, NomadNet...)
+name = {name}
+enabled = no
+# yes = invite only: people join only when an admin or mod adds them (/adduser)
+locked = no
+# LXMF addresses (32 hex characters), separated by commas or spaces
+admins =
+mods =
+# 0 = no limit
+max_members = 512
+# longest message accepted, in characters, 0 = no limit
+max_inbound_chars = 500
+# minutes between announces
+announce_interval = 10
+forward_attachments = yes
+allow_files = no
+allow_audio = no
+max_attachment_kb = 1000
+# messages replayed to someone who joins, and how old they may be
+replay_count = 100
+replay_days = 7
+pins_on_join = yes
+# members not heard from in this many days leave the group
+prune_after_days = 28
+# members who wrote nothing in this many days leave the group, 0 = never
+prune_silent_days = 42
+# proof of work asked of senders (0 = none, 8 = about a second on a phone)
+inbound_stamp_cost = 0
+enforce_inbound_stamps = no
+# store and forward through LXMF propagation nodes: no, fallback or always
+propagation = no
+propagation_mode = fallback
+propagation_node =
+# empty = kulupulipu's own Reticulum (built-in bridge); otherwise host:port of
+# TCPServerInterfaces, separated by commas
+interfaces =
+# debug, info, warn or error
+log_level = info
+"""
 
 NODE_DEFAULTS = {
     "node": {
@@ -68,7 +147,7 @@ NODE_DEFAULTS = {
     },
 }
 
-SERVER_TEMPLATE = """# nomad-server configuration
+SERVER_TEMPLATE = """# kulupulipu configuration
 # The web UI and the console commands read and write this file.
 
 [server]
@@ -92,11 +171,19 @@ splash = yes
 advanced = no
 # 127.0.0.1 = this computer only, 0.0.0.0 = the whole network (set a password)
 host = 127.0.0.1
-port = 8484
-# Set it with: nomad_server.py --set-password (stored as a hash)
+port = 8485
+# Set it with: kulupulipu.py --set-password (stored as a hash)
 password =
 # yes = the first password can also be set from the local network (192.168.x, 10.x, 172.16-31.x), not only here
 trust_lan = no
+
+[groups]
+# Group chats run fwdsvc (reticulum-group-chat). Empty = bin/fwdsvc here, or fwdsvc in the PATH
+binary =
+# Folder with one sub-folder per group
+groups_dir = groups
+# Local port where the groups join this server's Reticulum (127.0.0.1 only)
+bridge_port = 37440
 """
 
 NODE_TEMPLATE = """# Node configuration: pages/ and files/ next to this file are served.
@@ -163,7 +250,7 @@ multi_seconds = 600
 # Lines added at the bottom of .mu pages (not to partials loaded inside other pages)
 # visits: the visit counters, on pages that have no {{{{visits}}}} of their own
 visits = yes
-# watermark: "served by nomad-server" with the project link
+# watermark: "served by kulupulipu"
 watermark = yes
 # center the footer lines (no = left)
 center = yes

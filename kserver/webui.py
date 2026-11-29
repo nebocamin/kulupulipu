@@ -59,7 +59,7 @@ def open_folder(path):
     else:
         subprocess.Popen(["xdg-open", path])
 SESSION_DAYS = 7
-CSRF_HEADER = "nomad-server"
+CSRF_HEADER = "kulupulipu"
 
 
 class WebUI:
@@ -169,7 +169,7 @@ class WebUI:
 
 class Handler(BaseHTTPRequestHandler):
     ui = None
-    server_version = "nomad-server"
+    server_version = "kulupulipu"
 
     def log_message(self, fmt, *args):
         pass
@@ -193,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
     def cookie(self):
         try:
             c = http.cookies.SimpleCookie(self.headers.get("Cookie", ""))
-            return c["ns_session"].value if "ns_session" in c else None
+            return c["kl_session"].value if "kl_session" in c else None
         except http.cookies.CookieError:
             return None
 
@@ -236,6 +236,65 @@ class Handler(BaseHTTPRequestHandler):
         if not node:
             raise KeyError("no such node")
         return node
+
+    def group_arg(self, gid):
+        g = self.ui.server.groups.items.get(gid)
+        if not g:
+            raise KeyError("no such group")
+        return g
+
+    def group_action(self, g, what, data):
+        srv = self.ui.server
+        if what == "start":
+            # remembered: a group started here starts again with the server
+            g.cfg.set({"group": {"enabled": "yes"}})
+            g.start()
+        elif what == "stop":
+            g.cfg.set({"group": {"enabled": "no"}})
+            g.stop()
+        elif what == "restart":
+            g.restart()
+        elif what == "delete":
+            srv.groups.delete(g.id)
+            return {"ok": True, "info": None}
+        elif what == "settings":
+            keys = set(config.GROUP_DEFAULTS["group"])
+            values = {k: str(v) for k, v in (data.get("group") or {}).items() if k in keys}
+            if not values:
+                return {"ok": True, "info": g.info()}
+            old = {k: g.cfg.get("group", k) for k in values}
+            g.cfg.set({"group": values})
+            try:
+                g.toml()
+            except ValueError:
+                g.cfg.set({"group": old})
+                raise
+            g.log("Settings changed from the web UI")
+            applied, restart = "", False
+            if "enabled" in values:
+                if g.cfg.getbool("group", "enabled"):
+                    if not g.running():
+                        g.start()
+                        applied = "started"
+                elif g.running():
+                    g.stop()
+                    applied = "stopped"
+            if not applied and g.running() and set(values) - {"enabled"}:
+                restart = True
+            return {"ok": True, "applied": applied, "restart": restart, "info": g.info()}
+        elif what == "member":
+            g.member_action(str(data.get("act", "")), data.get("who", ""), data.get("value", ""))
+        elif what == "info":
+            g.set_info(data.get("text", ""))
+        elif what == "pin":
+            g.pin(text=data.get("text", ""))
+        elif what == "unpin":
+            g.pin(remove=data.get("index"))
+        elif what == "clear_history":
+            g.clear_history()
+        else:
+            raise KeyError("unknown action")
+        return {"ok": True, "info": g.info()}
 
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -319,7 +378,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"items": items, "total": len(out)})
             if p == "/api/blocklist.txt":
                 return self.send(200, srv.blocklist_text().encode("utf-8"), "text/plain; charset=utf-8",
-                                 {"Content-Disposition": 'attachment; filename="nomad-server-blocklist-%s.txt"' % time.strftime("%Y%m%d")})
+                                 {"Content-Disposition": 'attachment; filename="kulupulipu-blocklist-%s.txt"' % time.strftime("%Y%m%d")})
             if p == "/api/blocklist":
                 items = srv.blocklist()
                 for e in items.values():
@@ -351,7 +410,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, out)
             if p == "/api/file":
                 return self.send(200, files.read(self.node_arg(q), q.get("root", ""), q.get("path", "")))
+            if p == "/api/groups":
+                out = srv.groups.overview()
+                out.update(binary=srv.groups.binary_info(), edit=self.edit_ok(), can_open=self.local() and desktop())
+                return self.send(200, out)
             parts = p.strip("/").split("/")
+            if len(parts) == 4 and parts[:2] == ["api", "group"]:
+                g = self.group_arg(parts[2])
+                if parts[3] == "members":
+                    return self.send(200, g.members())
+                if parts[3] == "history":
+                    out = g.groupinfo()
+                    out["messages"] = g.history(min(500, max(1, int(q.get("limit", 50) or 50))))
+                    return self.send(200, out)
+                if parts[3] == "toml":
+                    return self.send(200, g.toml().encode("utf-8"), "text/plain; charset=utf-8")
+                if parts[3] == "identity":
+                    if not self.edit_ok():
+                        raise PermissionError(NO_EDIT.replace("Editing pages", "Downloading identities"))
+                    with open(g.path("identity"), "rb") as f:
+                        data = f.read()
+                    g.log("Identity exported from the web UI", "warn")
+                    return self.send(200, data, "application/octet-stream",
+                                     {"Content-Disposition": 'attachment; filename="group-%s.identity"' % g.id})
             if len(parts) == 4 and parts[:2] == ["api", "node"] and parts[3] in ("backup", "identity"):
                 # The identity is the node's private key: same rule as editing
                 if not self.edit_ok():
@@ -403,17 +484,17 @@ class Handler(BaseHTTPRequestHandler):
             if not token:
                 return self.send(403, {"error": "wrong password"})
             return self.send(200, {"ok": True}, headers={
-                "Set-Cookie": "ns_session=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d" % (token, SESSION_DAYS * 86400)})
+                "Set-Cookie": "kl_session=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d" % (token, SESSION_DAYS * 86400)})
         if p == "/api/logout":
             self.ui.sessions.pop(self.cookie() or "", None)
-            return self.send(200, {"ok": True}, headers={"Set-Cookie": "ns_session=; Path=/; Max-Age=0"})
+            return self.send(200, {"ok": True}, headers={"Set-Cookie": "kl_session=; Path=/; Max-Age=0"})
         if not self.authorized():
             return self.send(401, {"error": "login"})
         try:
             out = self.action(p, data) or {"ok": True}
             headers = {}
             if "_session" in out:
-                headers["Set-Cookie"] = "ns_session=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d" % (out.pop("_session"), SESSION_DAYS * 86400)
+                headers["Set-Cookie"] = "kl_session=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d" % (out.pop("_session"), SESSION_DAYS * 86400)
             return self.send(200, out, headers=headers)
         except PermissionError as e:
             return self.send(403, {"error": str(e)})
@@ -534,6 +615,11 @@ class Handler(BaseHTTPRequestHandler):
                 path = self.node_arg(data).folder
             elif target == "nodes":
                 path = srv.nodes_dir
+            elif target == "group":
+                path = self.group_arg(data.get("group", "")).folder
+            elif target == "groups":
+                os.makedirs(srv.groups.dir, exist_ok=True)
+                path = srv.groups.dir
             else:
                 path = srv.base
             open_folder(path)
@@ -554,6 +640,16 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/nodes/new":
             node = srv.new_node(data.get("name", ""))
             return {"ok": True, "id": node.id}
+        if p == "/api/groups/new":
+            g = srv.groups.new(data.get("name", ""))
+            return {"ok": True, "id": g.id, "address": g.address}
+        if p == "/api/groups/install":
+            # downloads a program the server then runs: same rule as editing pages
+            if not self.edit_ok():
+                raise PermissionError(NO_EDIT.replace("Editing pages", "Installing programs"))
+            return dict(srv.groups.install(), ok=True)
+        if len(parts) == 4 and parts[:2] == ["api", "group"]:
+            return self.group_action(self.group_arg(parts[2]), parts[3], data)
         if p == "/api/shutdown":
             srv.request_stop()
             return {"ok": True}
@@ -562,18 +658,23 @@ class Handler(BaseHTTPRequestHandler):
             return {"ok": True}
         if p == "/api/settings":
             allowed = {"server": ("rns_config", "nodes_dir", "log_to_file"), "webui": ("host", "port", "splash", "trust_lan"),
-                       "blocklist": ("reasons",)}
+                       "blocklist": ("reasons",), "groups": ("binary", "groups_dir", "bridge_port")}
             values = {s: {k: v for k, v in (data.get(s) or {}).items() if k in keys} for s, keys in allowed.items()}
             if "trust_lan" in values["webui"] and not (self.ui.password_set() or self.local() or self.has_token()):
                 # otherwise a stranger could turn it on and then set the first password
                 raise PermissionError("Trust local network can only be changed from the server's own computer or with a password")
-            if "port" in values["webui"]:
-                port = int(values["webui"]["port"])
-                if not 1 <= port <= 65535:
-                    raise ValueError("port out of range")
+            if "binary" in values["groups"] and not self.edit_ok():
+                # the server runs that file
+                raise PermissionError(NO_EDIT.replace("Editing pages", "Changing the fwdsvc program"))
+            for sec, key in (("webui", "port"), ("groups", "bridge_port")):
+                if key in values[sec]:
+                    port = int(values[sec][key])
+                    if not 1 <= port <= 65535:
+                        raise ValueError("port out of range")
             srv.cfg.set(values)
-            # splash, trust_lan and reasons are read when used; the rest only at start
-            later = [k for k in values["server"]] + [k for k in values["webui"] if k in ("host", "port")]
+            # splash, trust_lan, reasons and the fwdsvc program are read when used; the rest only at start
+            later = [k for k in values["server"]] + [k for k in values["webui"] if k in ("host", "port")] + \
+                    [k for k in values["groups"] if k != "binary"]
             if "trust_lan" in values["webui"]:
                 log.line("Trust local network %s" % ("on" if srv.cfg.getbool("webui", "trust_lan") else "off"))
             if later:
@@ -590,7 +691,7 @@ class Handler(BaseHTTPRequestHandler):
             # with no password yet, a stranger on the network could set one and lock the owner out
             if not self.ui.password_set() and not self.trusted():
                 raise PermissionError("The first web UI password can only be set from the server's own computer "
-                                      "(Settings there, or nomad_server.py --set-password), or from the local network "
+                                      "(Settings there, or kulupulipu.py --set-password), or from the local network "
                                       "with Trust local network on")
             pw = data.get("password", "")
             if pw and len(pw) < 6:

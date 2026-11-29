@@ -1,6 +1,6 @@
 #!/bin/bash
-# nomad-server installer for Debian/Ubuntu/Raspberry Pi OS (systemd).
-# Run it from the nomad-server folder:  bash install.sh
+# kulupulipu installer for Debian/Ubuntu/Raspberry Pi OS (systemd).
+# Run it from the kulupulipu folder:  bash install.sh
 set -e
 cd "$(dirname "$0")"
 DIR="$(pwd)"
@@ -38,11 +38,11 @@ if ! "$PY" -c "import RNS" 2>/dev/null; then
 fi
 "$PY" -c "import RNS; print('rns', RNS.__version__ if hasattr(RNS, '__version__') else 'ok')"
 
-CFG="import sys; sys.path.insert(0, '.'); from nserver import config; c = config.Config('server.cfg', config.SERVER_DEFAULTS)"
-[ -f server.cfg ] || "$PY" -c "import sys; sys.path.insert(0, '.'); from nserver import config; config.Config('server.cfg', config.SERVER_DEFAULTS, config.SERVER_TEMPLATE)"
+CFG="import sys; sys.path.insert(0, '.'); from kserver import config; c = config.Config('server.cfg', config.SERVER_DEFAULTS)"
+[ -f server.cfg ] || "$PY" -c "import sys; sys.path.insert(0, '.'); from kserver import config; config.Config('server.cfg', config.SERVER_DEFAULTS, config.SERVER_TEMPLATE)"
 
-# Web UI port: another program (or another nomad-server) may already use it
-if ! "$PY" nomad_server.py --status >/dev/null 2>&1; then
+# Web UI port: another program (or another kulupulipu) may already use it
+if ! "$PY" kulupulipu.py --status >/dev/null 2>&1; then
     while true; do
         PORT="$("$PY" -c "$CFG; print(c.getint('webui', 'port'))")"
         "$PY" -c "import socket, sys; s = socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); s.bind(('', int(sys.argv[1])))" "$PORT" 2>/dev/null && break
@@ -59,32 +59,32 @@ read -r -p "Open the web UI to the local network (0.0.0.0)? [y/N] " OPEN || true
 if [ "$OPEN" = y ] || [ "$OPEN" = Y ]; then
     "$PY" -c "$CFG; c.set({'webui': {'host': '0.0.0.0'}})"
     echo "A password is strongly suggested for a web UI open to the network."
-    "$PY" nomad_server.py --set-password
+    "$PY" kulupulipu.py --set-password
 fi
 
 if [ -z "$(ls -A nodes 2>/dev/null)" ]; then
     read -r -p "Name of your first node (empty = skip): " NAME || true
-    [ -n "$NAME" ] && "$PY" nomad_server.py --new-node "$NAME"
+    [ -n "$NAME" ] && "$PY" kulupulipu.py --new-node "$NAME"
 fi
 
 echo
 read -r -p "Install the systemd service (starts at boot)? [Y/n] " SVC || SVC=n
 if [ "$SVC" = n ] || [ "$SVC" = N ]; then
-    echo "Start it by hand with: $PY nomad_server.py"
+    echo "Start it by hand with: $PY kulupulipu.py"
     exit 0
 fi
 
 # One service per folder: a name already used by another folder is never replaced silently
-NAME=nomad-server
+NAME=kulupulipu
 MINE="$(grep -lxF "WorkingDirectory=$DIR" /etc/systemd/system/*.service 2>/dev/null | head -1 || true)"
 [ -n "$MINE" ] && NAME="$(basename "$MINE" .service)"
 while true; do
     OLD="$(sed -n 's/^WorkingDirectory=//p' "/etc/systemd/system/$NAME.service" 2>/dev/null || true)"
     [ -z "$OLD" ] || [ "$OLD" = "$DIR" ] && break
-    echo "The service $NAME already runs nomad-server from $OLD"
-    read -r -p "Service name for this folder (e.g. nomad-server-2, $NAME = replace it, empty = no service): " NEW || NEW=
+    echo "The service $NAME already runs kulupulipu from $OLD"
+    read -r -p "Service name for this folder (e.g. kulupulipu-2, $NAME = replace it, empty = no service): " NEW || NEW=
     if [ -z "$NEW" ]; then
-        echo "No service installed. Start this one by hand with: $PY nomad_server.py"
+        echo "No service installed. Start this one by hand with: $PY kulupulipu.py"
         exit 0
     fi
     case "$NEW" in *[!A-Za-z0-9_.-]*) echo "Use only letters, digits and - _ ."; continue ;; esac
@@ -99,14 +99,14 @@ if systemctl list-unit-files rnsd.service >/dev/null 2>&1 && systemctl list-unit
     # Wait for rnsd: its control socket opens last, when transport is ready
     AFTER="$AFTER rnsd.service"
     PRE='ExecStartPre=/bin/bash -c "for i in $$(seq 120); do ss -xlH | grep -q @rns/default/rpc && exit 0; sleep 2; done; exit 0"'
-    echo "rnsd.service found: nomad-server will use it."
+    echo "rnsd.service found: kulupulipu will use it."
 else
-    echo "No rnsd.service: nomad-server runs its own Reticulum instance."
+    echo "No rnsd.service: kulupulipu runs its own Reticulum instance."
 fi
 
 sudo tee "$UNIT" >/dev/null <<EOF
 [Unit]
-Description=nomad-server (NomadNet nodes) in $DIR
+Description=kulupulipu (NomadNet nodes) in $DIR
 After=$AFTER
 Wants=$AFTER
 
@@ -117,7 +117,7 @@ WorkingDirectory=$DIR
 Environment=PYTHONUNBUFFERED=1
 $PRE
 TimeoutStartSec=5min
-ExecStart="$PY" -u "$DIR/nomad_server.py" --service
+ExecStart="$PY" -u "$DIR/kulupulipu.py" --service
 Restart=always
 RestartSec=10
 
@@ -131,4 +131,4 @@ sudo systemctl restart "$NAME"
 sleep 3
 systemctl --no-pager --lines=5 status "$NAME" || true
 echo
-echo "Done. Log: journalctl -u $NAME -f   State: $PY nomad_server.py --status"
+echo "Done. Log: journalctl -u $NAME -f   State: $PY kulupulipu.py --status"

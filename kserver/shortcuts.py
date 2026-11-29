@@ -1,12 +1,12 @@
-"""Settings > Server > Shortcuts: an nS icon on the desktop and in the app menu
+"""Settings > Server > Shortcuts: a kulupulipu icon on the desktop and in the app menu
 that opens the web UI in its own window. If the server already runs, the icon
 only opens the window; otherwise it starts the server hidden (--service).
 
-- Windows: "nomad-server.lnk" on the Desktop and in the Start menu. A program
+- Windows: "kulupulipu.lnk" on the Desktop and in the Start menu. A program
   cannot pin to the taskbar on Windows 10/11: right-click the Start menu entry
   > Pin to taskbar.
 - Linux desktop: a .desktop file in ~/.local/share/applications and on the Desktop.
-- macOS: nomad-server.command on the Desktop (drag it to the Dock).
+- macOS: kulupulipu.command on the Desktop (drag it to the Dock).
 Servers without a desktop, Docker and Termux: not offered.
 """
 import os
@@ -15,11 +15,11 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ICO = os.path.join(HERE, "web", "nomad-server.ico")
+ICO = os.path.join(HERE, "web", "kulupulipu.ico")
 PNG = os.path.join(HERE, "web", "icon-256.png")
 KINDS = ("desktop", "menu")
 HINT = {
-    "windows": "To pin it to the taskbar: right-click nomad-server in the Start menu > Pin to taskbar.",
+    "windows": "To pin it to the taskbar: right-click kulupulipu in the Start menu > Pin to taskbar.",
     "linux": "From the app menu you can add it to the panel or the favourites.",
     "mac": "Drag it from the Desktop to the Dock to keep it there.",
 }
@@ -76,12 +76,12 @@ def _xdg_desktop():
 
 def path(kind, where):
     if where == "windows":
-        return os.path.join(_windows_folder(0x10 if kind == "desktop" else 0x02), "nomad-server.lnk")
+        return os.path.join(_windows_folder(0x10 if kind == "desktop" else 0x02), "kulupulipu.lnk")
     if where == "linux":
         folder = _xdg_desktop() if kind == "desktop" else _home(".local", "share", "applications")
-        return os.path.join(folder, "nomad-server.desktop")
+        return os.path.join(folder, "kulupulipu.desktop")
     if where == "mac" and kind == "desktop":
-        return os.path.join(_home("Desktop"), "nomad-server.command")
+        return os.path.join(_home("Desktop"), "kulupulipu.command")
     return None
 
 
@@ -126,7 +126,7 @@ def _write_lnk(target, cmd, workdir):
         method(link, 20, ctypes.c_wchar_p)(link, cmd[0])
         method(link, 11, ctypes.c_wchar_p)(link, subprocess.list2cmdline(cmd[1:]))
         method(link, 9, ctypes.c_wchar_p)(link, workdir)
-        method(link, 7, ctypes.c_wchar_p)(link, "nomad-server - NomadNet nodes")
+        method(link, 7, ctypes.c_wchar_p)(link, "kulupulipu - NomadNet nodes and group chats")
         if os.path.isfile(ICO):
             method(link, 17, ctypes.c_wchar_p, ctypes.c_int)(link, ICO, 0)
         persist = ctypes.c_void_p()
@@ -198,12 +198,12 @@ def set_on(base, script, kind, on):
         return status(base)
     cmd = command(base, script)
     if where == "windows":
-        temp = os.path.join(base, "data", "nomad-server.lnk.tmp")
+        temp = os.path.join(base, "data", "kulupulipu.lnk.tmp")
         os.makedirs(os.path.dirname(temp), exist_ok=True)
         _write_lnk(temp, cmd, os.path.dirname(script))
         _windows_move(temp, target)
     elif where == "linux":
-        entry = ["[Desktop Entry]", "Type=Application", "Name=nomad-server",
+        entry = ["[Desktop Entry]", "Type=Application", "Name=kulupulipu",
                  "Comment=NomadNet nodes with a web interface",
                  "Exec=" + " ".join(shlex.quote(c) for c in cmd), "Path=" + os.path.dirname(script),
                  "Icon=" + PNG, "Terminal=false", "Categories=Network;", ""]
