@@ -11,7 +11,7 @@ Tanti nodi [NomadNet](https://github.com/markqvist/NomadNet) in un solo processo
 
 [![License](https://img.shields.io/badge/license-Reticulum%20License-blue.svg)](LICENSE) · [English](README.md)
 
-**Guida di installazione (PDF):** [Italiano](docs/kulupulipu_Guida_Installazione_IT.pdf) · [English](docs/kulupulipu_Install_Guide_EN.pdf) - Windows, Linux, Raspberry Pi, venv e Docker, il primo nodo, gli aggiornamenti e gli errori comuni.
+**Guida di installazione di nomad-server (PDF, vale anche per kulupulipu con i nomi cambiati):** [Italiano](docs/nomad-server_Guida_Installazione_IT.pdf) · [English](docs/nomad-server_Install_Guide_EN.pdf) - Windows, Linux, Raspberry Pi, venv e Docker, il primo nodo, gli aggiornamenti e gli errori comuni.
 
 ![Overview](docs/overview.png)
 

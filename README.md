@@ -49,6 +49,7 @@ If `rnsd` is running, the nodes use it; otherwise kulupulipu runs its own Reticu
 | Debian, Ubuntu, Raspberry Pi | `bash install.sh` | systemd service at boot, see [Installer](#installer-debian-ubuntu-raspberry-pi) |
 | pipx | `pipx install ./kulupulipu` | then `kulupulipu`; data in `~/.kulupulipu` |
 | Docker | `mkdir kulupulipu-data && docker compose up -d` | see [Docker](#docker) |
+| YunoHost | `sudo yunohost app install https://github.com/nebocamin/kulupulipu_ynh` | amd64, arm64 (Raspberry Pi), armhf; see [YunoHost](#yunohost) |
 
 Only one server runs on a folder: the same identities can never be online twice. Started again with `--app`, it just opens the window.
 
@@ -390,6 +391,8 @@ Peers that identify are listed with their LXMF address and, when they announced 
 
 ## Group chats
 
+![Groups](docs/groups.png)
+
 The **Groups** tab runs LXMF group chats with [reticulum-group-chat](https://github.com/thatSFguy/reticulum-group-chat) (`fwdsvc`). Each group is an address people add as a contact in Sideband, MeshChat, Columba or NomadNet. They send `/join` once, and from then on every message they send reaches all the members. `/?` lists the commands.
 
 - **fwdsvc**: **Install fwdsvc** downloads the latest release for your computer (Linux amd64/arm64/armv7/armv6, Windows amd64, macOS arm64) into `bin/`, after checking it against the release's SHA256SUMS. The same button updates it later. You can also build it yourself (`go build ./cmd/fwdsvc`, Go 1.26 or newer) and put it in `bin/` or in the PATH, or set its path in Settings (`[groups] binary`). Installing it, and changing its path, needs a password or this computer, as editing pages does.
@@ -419,6 +422,25 @@ KULUPULIPU_PASSWORD=yourpassword docker compose up -d
 ```
 
 The UI is on port 8485, everything else in `kulupulipu-data/`: settings, nodes, identities, counters, logs and the Reticulum config (`kulupulipu-data/reticulum/config`, created at the first start: add an interface, Docker networks have no peers for AutoInterface). The compose file runs as user 1000:1000 so the files stay yours, and comments show how to use the host's `rnsd` instead. Environment variables: `KULUPULIPU_PASSWORD` (web UI password), `KULUPULIPU_PORT` (UI port inside the container, default 8485), `KULUPULIPU_RNS_CONFIG` (Reticulum config folder, default `/data/reticulum`). Console commands: `docker compose exec kulupulipu python /app/kulupulipu.py --base /data --status`. **Stop server** in the UI is restarted by Docker; use `docker compose stop`.
+
+## YunoHost
+
+kulupulipu has a [YunoHost](https://yunohost.org) package: [nebocamin/kulupulipu_ynh](https://github.com/nebocamin/kulupulipu_ynh). It works on amd64 servers and on a Raspberry Pi (arm64 or armhf).
+
+```
+sudo yunohost app install https://github.com/nebocamin/kulupulipu_ynh
+sudo yunohost app upgrade kulupulipu -u https://github.com/nebocamin/kulupulipu_ynh
+```
+
+The package does the following:
+
+- It installs kulupulipu in a Python venv, with the fwdsvc release for your architecture.
+- It serves the web UI under your domain, behind YunoHost's login. Only admins have access by default.
+- It runs kulupulipu as a systemd service. YunoHost backups, restores and URL changes work as usual.
+
+Your data (nodes, groups and their identities, and the Reticulum config) is in `/home/yunohost.app/kulupulipu`. kulupulipu runs its own Reticulum instance there, with the AutoInterface for the local network; the package opens UDP ports 29716, 29717 and 42671 for it. At install you can name a Reticulum node to connect to over the Internet. If the server already runs Reticulum, connect to it with a `TCPClientInterface` (e.g. `127.0.0.1:4242`) instead of opening a second server on the same port: see the package's admin docs. The package also has a script that moves a group chat run by hand with fwdsvc into kulupulipu, keeping its address and members.
+
+kulupulipu is not in the YunoHost catalogue, because its licence restricts some uses. YunoHost asks you to confirm the install of an app from outside the catalogue.
 
 ## Resources
 
