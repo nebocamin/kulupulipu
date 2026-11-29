@@ -119,7 +119,7 @@ function showLogin() {
 $("#login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    await api("/api/login", { password: $("#login-pw").value });
+    await api("api/login", { password: $("#login-pw").value });
     $("#login-pw").value = "";
     $("#login-err").textContent = "";
     boot();
@@ -135,7 +135,7 @@ $("#reload").addEventListener("click", () => {
 });
 
 $("#logout").addEventListener("click", async () => {
-  await api("/api/logout", {});
+  await api("api/logout", {});
   showLogin();
 });
 
@@ -190,7 +190,7 @@ function setTab(name) {
 
 async function loadOverview() {
   try {
-    overview = await api("/api/overview");
+    overview = await api("api/overview");
   } catch (e) {
     $("#conn").classList.add("off");
     $("#conn-text").textContent = "server not answering";
@@ -279,7 +279,7 @@ async function loadHistory(force) {
   histBusy = true;
   let d;
   try {
-    d = await api(`/api/history?limit=${histShown}`);
+    d = await api(`api/history?limit=${histShown}`);
   } catch (e) {
     histBusy = false;
     return;
@@ -382,7 +382,7 @@ async function onNodeAction(e) {
   if (confirmText && !(await ask(confirmText[0], confirmText[1], confirmText[2], true))) return;
   b.disabled = true;
   try {
-    await api(`/api/node/${encodeURIComponent(id)}/${act}`, {});
+    await api(`api/node/${encodeURIComponent(id)}/${act}`, {});
     toast({ announce: "Announced", restart: "Node restarted", rescan: "Pages rescanned", stop: "Node stopped", start: "Node started", delete: "Moved to Removed nodes" }[act]);
     if (act === "delete") { fillNodeSelects.sig = null; renderHpForm.shown = null; }
   } catch (err) {
@@ -399,7 +399,7 @@ $("#new-node-btn").addEventListener("click", async () => {
   const name = $("#nn-name")?.value.trim();
   if (!ok || !name) return;
   try {
-    await api("/api/nodes/new", { name });
+    await api("api/nodes/new", { name });
     toast("Node created, stopped: add its pages, then press Start");
     loadOverview();
   } catch (err) {
@@ -463,7 +463,7 @@ async function loadStats() {
   }
   let d;
   try {
-    d = id === "all" ? await allNodesStats() : await api(`/api/stats?node=${encodeURIComponent(id)}`);
+    d = id === "all" ? await allNodesStats() : await api(`api/stats?node=${encodeURIComponent(id)}`);
   } catch (e) {
     return;
   }
@@ -488,7 +488,7 @@ async function loadStats() {
 async function allNodesStats() {
   const st = { totals: {}, days: {}, hours: {}, minutes: {}, paths: {}, bytes: {}, visitors: {}, since: 0 }, s = {};
   for (const n of (overview?.nodes || []).filter((x) => !isHP(x))) {
-    const d = await api(`/api/stats?node=${encodeURIComponent(n.id)}`);
+    const d = await api(`api/stats?node=${encodeURIComponent(n.id)}`);
     const o = d.stats;
     for (const k of ["totals", "days", "hours", "minutes"]) addUp(st[k], o[k]);
     for (const k of ["paths", "bytes"]) {
@@ -644,7 +644,7 @@ $$("#log-kinds button").forEach((b) => b.addEventListener("click", () => {
 
 async function pollLog() {
   try {
-    const d = await api(`/api/log?after=${logAfter}&limit=1000`);
+    const d = await api(`api/log?after=${logAfter}&limit=1000`);
     if (d.lines.length) {
       logAfter = d.lines[d.lines.length - 1].seq;
       logRows = logRows.concat(d.lines).slice(-3000);
@@ -693,7 +693,7 @@ async function syncAdvanced(v) {
     let old = false;
     try { old = localStorage.getItem("kl-advanced") === "1"; } catch (e) { /* private mode */ }
     v = old && hpNodes().length ? "yes" : "no";
-    await api("/api/advanced", { on: v === "yes" }).catch(() => {});
+    await api("api/advanced", { on: v === "yes" }).catch(() => {});
   }
   const on = v === "yes";
   if (on === advOn) return;
@@ -711,12 +711,12 @@ async function setAdvanced(on) {
   if (running.length) {
     if (!(await ask("Turn off advanced mode", `<p>Honeypots running now: <b>${running.map((n) => esc(n.name)).join(", ")}</b>. They are stopped and stay stopped; turn advanced mode on again and press Start to bring them back. The blocklist stays as it is.</p>`, "Stop honeypots and turn off", true))) return;
     for (const n of running) {
-      await api(`/api/node/${encodeURIComponent(n.id)}/stop`, {}).catch((e) => toast("Error: " + e.message));
+      await api(`api/node/${encodeURIComponent(n.id)}/stop`, {}).catch((e) => toast("Error: " + e.message));
     }
     await loadOverview();
   }
   try {
-    await api("/api/advanced", { on });
+    await api("api/advanced", { on });
   } catch (e) {
     return toast("Error: " + e.message);
   }
@@ -920,7 +920,7 @@ async function loadSettings() {
   loadTrash();
   loadShortcuts();
   try {
-    const s = await api("/api/settings");
+    const s = await api("api/settings");
     if (!isUnsaved("server")) $("#server-form").innerHTML = formHtml(SERVER_FIELDS, s.server, "sf");
     updateUnsaved();
     $("#pw-msg").textContent = s.has_password ? "A password is set." : "No password: anyone who can open this page can use it.";
@@ -973,7 +973,7 @@ async function refreshBlocks() {
 
 async function loadBlocked() {
   try {
-    const d = await api("/api/blocklist");
+    const d = await api("api/blocklist");
     blocked = d.items || {};
     blockReasons = d.reasons || [];
     blackholed = new Set(d.blackholed || []);
@@ -1008,7 +1008,7 @@ document.addEventListener("click", async (e) => {
   const ul = e.target.closest("[data-unblocklink]");
   if (!ul) return;
   try {
-    await api(`/api/node/${encodeURIComponent(ul.dataset.node)}/unblock_link`, { link: ul.dataset.unblocklink });
+    await api(`api/node/${encodeURIComponent(ul.dataset.node)}/unblock_link`, { link: ul.dataset.unblocklink });
     toast(ul.dataset.maze ? "Released from the maze" : "Link unblocked");
   } catch (err) {
     toast("Error: " + err.message);
@@ -1027,7 +1027,7 @@ document.addEventListener("click", async (e) => {
     : `<p>The blackhole of identity <span class="mono">${esc(id)}</span> is lifted: its announces and paths are accepted again. It stays in the blocklist.</p>`;
   if (!(await ask(on ? "Blackhole in Reticulum" : "Lift the blackhole", text, on ? "Blackhole" : "Unblackhole", on))) return;
   try {
-    await api("/api/blackhole", { who, identity: id, on });
+    await api("api/blackhole", { who, identity: id, on });
     toast(on ? "Blackholed in Reticulum" : "Blackhole lifted");
   } catch (err) {
     toast("Error: " + err.message);
@@ -1040,7 +1040,7 @@ document.addEventListener("click", async (e) => {
   if (!w) return;
   if (!(await ask("Block on all nodes", `<p>LXMF <span class="mono">${esc(w.dataset.widen)}</span> was blocked only on some nodes. From now on every node of this server treats it the same way.</p>`, "Block on all nodes", true))) return;
   try {
-    await api("/api/blocklist/scope", { who: w.dataset.widen, scope: "all" });
+    await api("api/blocklist/scope", { who: w.dataset.widen, scope: "all" });
     toast("Blocked on every node");
   } catch (err) {
     toast("Error: " + err.message);
@@ -1054,7 +1054,7 @@ document.addEventListener("click", async (e) => {
   const choice = await askBlock("Block this link", `<p>Link <span class="mono">${esc(l.dataset.blocklink)}</span> on ${esc(l.dataset.node)} did not identify: it has no address, only this connection. The block lasts <b>until it disconnects</b>; to block a peer for good it has to identify (turn on "Identify to see content").</p>`, true);
   if (!choice) return;
   try {
-    await api(`/api/node/${encodeURIComponent(l.dataset.node)}/block_link`, { link: l.dataset.blocklink, ...choice });
+    await api(`api/node/${encodeURIComponent(l.dataset.node)}/block_link`, { link: l.dataset.blocklink, ...choice });
     toast("Link blocked until it disconnects");
   } catch (err) {
     toast("Error: " + err.message);
@@ -1083,10 +1083,10 @@ document.addEventListener("click", async (e) => {
     lift = $("#bh-lift").checked;
   }
   try {
-    if (b) await api("/api/blocklist/add", { who: b.dataset.block, name: b.dataset.name, node: b.dataset.node, reason, mode, scope });
+    if (b) await api("api/blocklist/add", { who: b.dataset.block, name: b.dataset.name, node: b.dataset.node, reason, mode, scope });
     else {
-      if (lift) await api("/api/blackhole", { who: u.dataset.unblock, on: false });
-      await api("/api/blocklist/remove", { who: u.dataset.unblock });
+      if (lift) await api("api/blackhole", { who: u.dataset.unblock, on: false });
+      await api("api/blocklist/remove", { who: u.dataset.unblock });
     }
     toast(b ? "Blocked" : "Unblocked");
   } catch (err) {
@@ -1098,7 +1098,7 @@ document.addEventListener("click", async (e) => {
 async function loadTrash() {
   let d;
   try {
-    d = await api("/api/trash");
+    d = await api("api/trash");
   } catch (e) {
     return;
   }
@@ -1122,7 +1122,7 @@ $("#trash").addEventListener("click", async (e) => {
     : await ask("Delete forever", `<p><b>${esc(entry)}</b> is deleted from the disk, <b>identity included</b>: its address is lost for good. This cannot be undone. Make a backup first if you may need it.</p>`, "Delete forever", true);
   if (!ok) return;
   try {
-    const r = await api(`/api/trash/${act}`, { entry });
+    const r = await api(`api/trash/${act}`, { entry });
     toast(act === "restore" ? `Node ${r.id} restored` : "Deleted for good");
     fillNodeSelects.sig = null;
     await loadOverview();
@@ -1134,7 +1134,7 @@ $("#trash").addEventListener("click", async (e) => {
 
 async function loadShortcuts() {
   let st;
-  try { st = await api("/api/shortcuts"); } catch (e) { return; }
+  try { st = await api("api/shortcuts"); } catch (e) { return; }
   $("#sc-box").classList.toggle("hidden", !st.supported);
   if (!st.supported) return;
   $("#sc-desktop").checked = !!st.desktop;
@@ -1146,7 +1146,7 @@ $("#sc-box").addEventListener("change", async (e) => {
   const el = e.target.closest("[data-sc]");
   if (!el) return;
   try {
-    await api("/api/shortcuts", { kind: el.dataset.sc, on: el.checked });
+    await api("api/shortcuts", { kind: el.dataset.sc, on: el.checked });
     toast(el.checked ? "Icon created" : "Icon removed");
   } catch (err) {
     toast("Error: " + err.message);
@@ -1157,7 +1157,7 @@ $("#sc-box").addEventListener("change", async (e) => {
 let canOpen = false;
 async function openFolder(target, node) {
   try {
-    await api("/api/open_folder", { target, node });
+    await api("api/open_folder", { target, node });
   } catch (err) {
     toast("Error: " + err.message);
   }
@@ -1179,9 +1179,9 @@ async function saveNode(restart) {
     if (!(await ask("Stop node", `<p>Node <b>${esc(id)}</b> stops now: visitors connected now are disconnected.</p>`, "Save and stop", true))) return;
   } else if (restart && !(await ask("Save and restart node", `<p>Node <b>${esc(id)}</b> restarts with the new settings: visitors connected now are disconnected.</p>`, "Save and restart", true))) return;
   try {
-    const r = await api(`/api/node/${encodeURIComponent(id)}/settings`, vals);
+    const r = await api(`api/node/${encodeURIComponent(id)}/settings`, vals);
     // enabled on/off already started or stopped the node
-    if (restart && !r.applied && r.info?.state === "running") await api(`/api/node/${encodeURIComponent(id)}/restart`, {});
+    if (restart && !r.applied && r.info?.state === "running") await api(`api/node/${encodeURIComponent(id)}/restart`, {});
     // everything applies at once except the plugin file, loaded when the node starts
     const running = r.info?.state === "running";
     toast(r.applied === "stopped" ? "Saved, node stopped" : r.applied === "started" ? "Saved, node started"
@@ -1201,14 +1201,14 @@ $("#node-save-restart").addEventListener("click", () => saveNode(true));
 $("#node-reset").addEventListener("click", async () => {
   const id = $("#set-node").value;
   if (!id || !(await ask("Reset counters", `<p>All counters of <b>${esc(id)}</b> go back to zero. This cannot be undone.</p>`, "Reset counters", true))) return;
-  await api(`/api/node/${encodeURIComponent(id)}/reset_stats`, {}).then(() => toast("Counters reset"), (e) => toast("Error: " + e.message));
+  await api(`api/node/${encodeURIComponent(id)}/reset_stats`, {}).then(() => toast("Counters reset"), (e) => toast("Error: " + e.message));
 });
 
 $("#node-delete").addEventListener("click", async () => {
   const id = $("#set-node").value;
   if (!id || !(await ask("Remove node", `<p>The node <b>${esc(id)}</b> stops and its folder, identity included, moves to Removed nodes (below), where you can restore it. Nothing is deleted.</p>`, "Remove node", true))) return;
   try {
-    await api(`/api/node/${encodeURIComponent(id)}/delete`, {});
+    await api(`api/node/${encodeURIComponent(id)}/delete`, {});
     toast("Node moved to Removed nodes");
     fillNodeSelects.sig = null;
     loadSettings();
@@ -1219,7 +1219,7 @@ $("#node-delete").addEventListener("click", async () => {
 
 $("#server-save").addEventListener("click", async () => {
   try {
-    const r = await api("/api/settings", formValues(SERVER_FIELDS, "sf"));
+    const r = await api("api/settings", formValues(SERVER_FIELDS, "sf"));
     // saved: the next save sends only what changes after this one
     for (const [sec, key, type] of SERVER_FIELDS) {
       const el = $(`#sf-${sec}-${key}`);
@@ -1238,7 +1238,7 @@ $("#pw-save").addEventListener("click", async () => {
   if (a !== b) return ($("#pw-msg").textContent = "The two passwords differ.");
   if (!a && !(await ask("Remove password", "<p>Without a password anyone who can open this page can manage the server. Over the network, pages and identities become read only.</p>", "Remove password", true))) return;
   try {
-    await api("/api/password", { password: a });
+    await api("api/password", { password: a });
     $("#pw1").value = $("#pw2").value = "";
     updateUnsaved();
     $("#pw-msg").textContent = a ? "Password set." : "Password removed.";
@@ -1251,7 +1251,7 @@ $("#pw-save").addEventListener("click", async () => {
 $("#server-stop").addEventListener("click", async () => {
   if (!(await ask("Stop server", "<p>All nodes go offline and this page stops answering. To start it again you need the computer: <span class='mono'>python kulupulipu.py</span>, the start file or the service.</p>", "Stop server", true))) return;
   try {
-    await api("/api/shutdown", {});
+    await api("api/shutdown", {});
     $("#restart-msg").textContent = "Stopped. Start it again on the server.";
   } catch (err) {
     $("#restart-msg").textContent = "Error: " + err.message;
@@ -1261,13 +1261,13 @@ $("#server-stop").addEventListener("click", async () => {
 $("#server-restart").addEventListener("click", async () => {
   if (!(await ask("Restart server", "<p>All nodes stop and start again. Visitors connected now are disconnected.</p>", "Restart server", true))) return;
   try {
-    await api("/api/restart", {});
+    await api("api/restart", {});
   } catch (e) { /* it is going down */ }
   $("#restart-msg").textContent = "Restarting...";
   const t0 = Date.now();
   const wait = async () => {
     try {
-      const o = await api("/api/overview");
+      const o = await api("api/overview");
       if (o.started * 1000 > t0 - 1000) {
         $("#restart-msg").textContent = "Restarted.";
         logAfter = 0; logRows = [];
@@ -1286,7 +1286,7 @@ $("#honeypot-btn").addEventListener("click", async () => {
   const name = $("#hp-name")?.value.trim();
   if (!ok || !name) return;
   try {
-    await api("/api/nodes/honeypot", { name });
+    await api("api/nodes/honeypot", { name });
     toast("Honeypot created, stopped: press Start to put it online");
     await loadOverview();
     loadHoneypot();
@@ -1336,7 +1336,7 @@ document.addEventListener("click", (e) => {
 
 async function fetchCrawlers() {
   try {
-    return (await api("/api/honeypot/crawlers")).items || {};
+    return (await api("api/honeypot/crawlers")).items || {};
   } catch (e) {
     return null;
   }
@@ -1372,7 +1372,7 @@ document.addEventListener("click", async (e) => {
   const f = e.target.closest("[data-forget]");
   if (!f) return;
   if (!(await ask("Forget crawler", `<p>LXMF <span class="mono">${esc(f.dataset.forget)}</span> leaves the known crawlers and the honeypots stop treating it as caught. The blocklist and the blackhole stay as they are; if it is caught again it comes back here.</p>`, "Forget", true))) return;
-  await api("/api/honeypot/forget", { who: f.dataset.forget }).then(() => toast("Forgotten"), (err) => toast("Error: " + err.message));
+  await api("api/honeypot/forget", { who: f.dataset.forget }).then(() => toast("Forgotten"), (err) => toast("Error: " + err.message));
   loadCrawlers();
 });
 
@@ -1404,7 +1404,7 @@ async function fetchHpStats(nodes) {
   const st = { totals: {}, days: {}, hours: {}, minutes: {} }, s = {};
   for (const n of nodes.filter((x) => hpStatsNode === "all" || x.id === hpStatsNode)) {
     try {
-      const d = await api(`/api/stats?node=${encodeURIComponent(n.id)}`);
+      const d = await api(`api/stats?node=${encodeURIComponent(n.id)}`);
       addUp(st.totals, d.stats.totals);
       addUp(st.days, d.stats.days);
       addUp(st.hours, d.stats.hours);
@@ -1465,7 +1465,7 @@ async function loadHoneypot() {
   const autoBlocked = Object.values(blocked).filter((b) => String(b.via || "").startsWith("auto")).length;
   let peers = [];
   try {
-    peers = (await api("/api/honeypot/peers?limit=5000")).items || [];
+    peers = (await api("api/honeypot/peers?limit=5000")).items || [];
   } catch (e) { /* login */ }
   hpPeers = peers;
   const statsData = await fetchHpStats(nodes);
@@ -1627,12 +1627,12 @@ $("#hp-save").addEventListener("click", async () => {
   if (!id) return;
   try {
     const vals = formValues(HP_FIELDS, "hp");
-    const r = await api(`/api/node/${encodeURIComponent(id)}/settings`, vals);
+    const r = await api(`api/node/${encodeURIComponent(id)}/settings`, vals);
     $("#hp-msg").textContent = r.applied ? `Saved, honeypot ${r.applied}.` : "Saved: traps and blocking apply at once.";
     const node = (overview?.nodes || []).find((n) => n.id === id);
     if (vals.honeypot?.addresses && !r.applied && r.info?.state === "running"
         && await ask("Restart honeypot", `<p>The number of addresses changes when <b>${esc(node.name)}</b> restarts: visitors connected now are disconnected.</p>`, "Restart now")) {
-      await api(`/api/node/${encodeURIComponent(id)}/restart`, {});
+      await api(`api/node/${encodeURIComponent(id)}/restart`, {});
       $("#hp-msg").textContent = "Saved and restarted.";
     }
     renderHpForm.shown = null;
@@ -1653,21 +1653,21 @@ $("#hist-toggle").addEventListener("click", () => {
 });
 $("#hist-clear").addEventListener("click", async () => {
   if (!(await ask("Clear history", "<p>The incoming connections history of every node is emptied. Stats, counters and live connections stay.</p>", "Clear history", true))) return;
-  await api("/api/history/clear", {}).then(() => toast("History cleared"), (e) => toast("Error: " + e.message));
+  await api("api/history/clear", {}).then(() => toast("History cleared"), (e) => toast("Error: " + e.message));
   histShown = HIST_PAGE;
   loadHistory(true);
 });
 
 $("#hp-clear").addEventListener("click", async () => {
   if (!(await ask("Clear history", "<p>The peer connections history of every honeypot is emptied. Blocks stay in the blocklist (Settings), counters and live connections stay.</p>", "Clear history", true))) return;
-  await api("/api/honeypot/clear", {}).then(() => toast("History cleared"), (e) => toast("Error: " + e.message));
+  await api("api/honeypot/clear", {}).then(() => toast("History cleared"), (e) => toast("Error: " + e.message));
   loadHoneypot();
 });
 
 $("#hp-reset").addEventListener("click", async () => {
   const id = $("#hp-node").value;
   if (!id || !(await ask("Reset counters", `<p>All counters of honeypot <b>${esc(id)}</b> go back to zero. Its peer history and the blocklist stay.</p>`, "Reset counters", true))) return;
-  await api(`/api/node/${encodeURIComponent(id)}/reset_stats`, {}).then(() => toast("Counters reset"), (e) => toast("Error: " + e.message));
+  await api(`api/node/${encodeURIComponent(id)}/reset_stats`, {}).then(() => toast("Counters reset"), (e) => toast("Error: " + e.message));
   await loadOverview();
   loadHoneypot();
 });
@@ -1676,7 +1676,7 @@ $("#hp-delete").addEventListener("click", async () => {
   const id = $("#hp-node").value;
   if (!id || !(await ask("Remove honeypot", `<p>Honeypot <b>${esc(id)}</b> stops and its folder, identity included, moves to Removed nodes in Settings, where you can restore or delete it. The peers it blocked stay in the blocklist.</p>`, "Remove honeypot", true))) return;
   try {
-    await api(`/api/node/${encodeURIComponent(id)}/delete`, {});
+    await api(`api/node/${encodeURIComponent(id)}/delete`, {});
     toast("Honeypot moved to Removed nodes");
     fillNodeSelects.sig = null;
     renderHpForm.shown = null;
@@ -1689,7 +1689,7 @@ $("#hp-delete").addEventListener("click", async () => {
 
 $("#bl-export").addEventListener("click", async () => {
   try {
-    toast(`Saved ${await download("/api/blocklist.txt")}`);
+    toast(`Saved ${await download("api/blocklist.txt")}`);
   } catch (err) {
     toast("Error: " + err.message);
   }
@@ -1760,7 +1760,7 @@ $("#hp-export").addEventListener("click", () => saveText(`kulupulipu-honeypot-pe
 $("#cr-hide").addEventListener("click", async () => {
   if (!(await ask("Clear list", "<p>The known crawlers leave this list. <b>Nothing is deleted</b>: they stay in the file and stay caught (the maze goes on), and a crawler that comes back shows here again with all its data, old and new.</p>", "Clear list"))) return;
   try {
-    const r = await api("/api/honeypot/crawlers/hide", {});
+    const r = await api("api/honeypot/crawlers/hide", {});
     toast(`${num(r.hidden)} hidden, kept in the file`);
   } catch (err) {
     toast("Error: " + err.message);
@@ -1796,7 +1796,7 @@ $("#node-backup").addEventListener("click", async () => {
   const id = $("#set-node").value;
   if (!id) return;
   try {
-    toast(`Saved ${await download(`/api/node/${encodeURIComponent(id)}/backup`)}`);
+    toast(`Saved ${await download(`api/node/${encodeURIComponent(id)}/backup`)}`);
   } catch (err) {
     toast("Error: " + err.message);
   }
@@ -1806,7 +1806,7 @@ $("#id-export").addEventListener("click", async () => {
   const id = $("#set-node").value;
   if (!id || !(await ask("Export identity", "<p>The file is the node's private key. Whoever has it can run a node with this address: keep it private.</p>", "Export"))) return;
   try {
-    toast(`Saved ${await download(`/api/node/${encodeURIComponent(id)}/identity`)}`);
+    toast(`Saved ${await download(`api/node/${encodeURIComponent(id)}/identity`)}`);
   } catch (err) {
     toast("Error: " + err.message);
   }
@@ -1820,7 +1820,7 @@ $("#id-file").addEventListener("change", async (e) => {
   if (!f || !id) return;
   if (!(await ask("Import identity", `<p>Node <b>${esc(id)}</b> takes the identity in <b>${esc(f.name)}</b> and its address changes to that identity's. The current identity moves to the node's <span class="mono">.trash</span> folder. The node restarts.</p>`, "Replace identity", true))) return;
   try {
-    const r = await postFile(`/api/node/${encodeURIComponent(id)}/identity`, f);
+    const r = await postFile(`api/node/${encodeURIComponent(id)}/identity`, f);
     toast(`New address ${r.address}`);
     await loadOverview();
     renderNodeForm();
@@ -1834,7 +1834,7 @@ $("#id-new").addEventListener("click", async () => {
   if (!id) return;
   if (!(await ask("New identity", `<p>Node <b>${esc(id)}</b> gets a brand new identity, so a <b>new address</b>: visitors and links that use the old one will not find it any more. The current identity moves to the node's <span class="mono">.trash</span> folder, so you can put it back with Import identity. The node restarts.</p>`, "Create new identity", true))) return;
   try {
-    const r = await api(`/api/node/${encodeURIComponent(id)}/new_identity`, {});
+    const r = await api(`api/node/${encodeURIComponent(id)}/new_identity`, {});
     toast(`New address ${r.address}`);
     await loadOverview();
     renderNodeForm();
@@ -1850,7 +1850,7 @@ $("#restore-file").addEventListener("change", async (e) => {
   if (!f) return;
   if (!(await ask("Restore from backup", `<p>A new node is created from <b>${esc(f.name)}</b>, a backup made by kulupulipu or nomad-server (Backup node), with the identity, address, pages and counters in it. It is refused if another node already uses that identity.</p>`, "Restore node"))) return;
   try {
-    const r = await postFile("/api/nodes/restore", f);
+    const r = await postFile("api/nodes/restore", f);
     toast(`Node ${r.id} restored, address ${r.address}`);
     loadOverview();
   } catch (err) {
@@ -1967,7 +1967,7 @@ function impErrorHtml(msg) {
 
 async function impBrowse(path) {
   try {
-    imp.dir = await api("/api/import/browse?path=" + encodeURIComponent(path));
+    imp.dir = await api("api/import/browse?path=" + encodeURIComponent(path));
     imp.error = "";
     imp.pick = imp.dir.found && imp.dir.found.mu ? imp.dir.found : null;
   } catch (err) {
@@ -2008,7 +2008,7 @@ $("#imp-body").addEventListener("click", async (e) => {
     Object.assign(imp, { step: "scan", busy: true, pick: null });
     impRender();
     try {
-      imp.scan = await api("/api/import/scan");
+      imp.scan = await api("api/import/scan");
     } catch (err) {
       imp.scan = { items: [], seconds: 0, dirs: 0, complete: true, error: err.message };
     }
@@ -2024,7 +2024,7 @@ $("#imp-body").addEventListener("click", async (e) => {
     imp.picking = true;
     impRender();
     try {
-      const r = await api("/api/import/pick", { start: imp.dir?.path || "" });
+      const r = await api("api/import/pick", { start: imp.dir?.path || "" });
       imp.picking = false;
       if (r.path) return impBrowse(r.path);
     } catch (err) {
@@ -2064,7 +2064,7 @@ $("#imp-folder").addEventListener("change", async (e) => {
     for (let k = 0; k < list.length; k++) {
       imp.sending = `Sending ${k + 1} of ${list.length} files…`;
       if (k % 5 === 0) impRender();
-      const r = await postFile(`/api/import/upload?session=${session}&path=${encodeURIComponent(list[k].webkitRelativePath)}`, list[k]);
+      const r = await postFile(`api/import/upload?session=${session}&path=${encodeURIComponent(list[k].webkitRelativePath)}`, list[k]);
       folder = r.folder;
     }
   } catch (err) {
@@ -2081,7 +2081,7 @@ $("#imp-go").addEventListener("click", async () => {
   imp.busy = true;
   $("#imp-go").disabled = true;
   try {
-    const r = await api("/api/nodes/import", { path: i.root, name: $("#imp-name")?.value.trim() || i.name });
+    const r = await api("api/nodes/import", { path: i.root, name: $("#imp-name")?.value.trim() || i.name });
     $("#imp").close();
     toast(`Node ${r.id} imported, stopped: ${r.pages} pages, ${r.files} files${r.new_identity ? ", new address" : ""}`);
     loadOverview();
@@ -2114,7 +2114,7 @@ async function openPages(id) {
 async function loadTree() {
   let d;
   try {
-    d = await api(`/api/files?node=${encodeURIComponent(pm.node)}`);
+    d = await api(`api/files?node=${encodeURIComponent(pm.node)}`);
   } catch (err) {
     return toast("Error: " + err.message);
   }
@@ -2153,7 +2153,7 @@ $("#pm-tree").addEventListener("click", async (e) => {
   }
   if (pm.dirty && !(await ask("Unsaved changes", `<p>Leave <b>${esc(pm.cur.path)}</b> without saving?</p>`, "Leave", true))) return;
   try {
-    const f = await api(`/api/file?node=${encodeURIComponent(pm.node)}&root=${root}&path=${encodeURIComponent(path)}`);
+    const f = await api(`api/file?node=${encodeURIComponent(pm.node)}&root=${root}&path=${encodeURIComponent(path)}`);
     pm.folder = { root, dir: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "" };
     showFile(f);
   } catch (err) {
@@ -2218,7 +2218,7 @@ $("#pm-save").addEventListener("click", savePage);
 async function savePage() {
   if (!pm.cur || pm.cur.text === undefined || !pm.edit) return;
   try {
-    const r = await api("/api/files/save", { node: pm.node, root: pm.cur.root, path: pm.cur.path, text: $("#pm-text").value, mtime: pm.cur.mtime });
+    const r = await api("api/files/save", { node: pm.node, root: pm.cur.root, path: pm.cur.path, text: $("#pm-text").value, mtime: pm.cur.mtime });
     pm.cur.mtime = r.mtime;
     setPageDirty(false);
     $("#pm-state").textContent = `saved ${new Date().toLocaleTimeString("en-GB")}`;
@@ -2238,9 +2238,9 @@ $("#pm-new").addEventListener("click", async () => {
   const path = joinPath(pm.folder.dir, name);
   if (pm.items.some((x) => x.root === pm.folder.root && x.path === path)) return toast("A file with that name exists already");
   try {
-    await api("/api/files/save", { node: pm.node, root: pm.folder.root, path, text: name.endsWith(".mu") ? `>${name.replace(/\.mu$/, "")}\n\n` : "" });
+    await api("api/files/save", { node: pm.node, root: pm.folder.root, path, text: name.endsWith(".mu") ? `>${name.replace(/\.mu$/, "")}\n\n` : "" });
     await loadTree();
-    showFile(await api(`/api/file?node=${encodeURIComponent(pm.node)}&root=${pm.folder.root}&path=${encodeURIComponent(path)}`));
+    showFile(await api(`api/file?node=${encodeURIComponent(pm.node)}&root=${pm.folder.root}&path=${encodeURIComponent(path)}`));
   } catch (err) {
     toast("Error: " + err.message);
   }
@@ -2251,7 +2251,7 @@ $("#pm-mkdir").addEventListener("click", async () => {
   const name = $("#nf-name")?.value.trim();
   if (!ok || !name) return;
   try {
-    await api("/api/files/mkdir", { node: pm.node, root: pm.folder.root, path: joinPath(pm.folder.dir, name) });
+    await api("api/files/mkdir", { node: pm.node, root: pm.folder.root, path: joinPath(pm.folder.dir, name) });
     pm.folder.dir = joinPath(pm.folder.dir, name);
     loadTree();
   } catch (err) {
@@ -2268,7 +2268,7 @@ $("#pm-file").addEventListener("change", async (e) => {
   let done = 0;
   for (const f of list) {
     const path = joinPath(pm.folder.dir, f.name);
-    const r = await fetch(`/api/files/upload?node=${encodeURIComponent(pm.node)}&root=${pm.folder.root}&path=${encodeURIComponent(path)}`,
+    const r = await fetch(`api/files/upload?node=${encodeURIComponent(pm.node)}&root=${pm.folder.root}&path=${encodeURIComponent(path)}`,
       { method: "POST", headers: { "X-Requested-With": "kulupulipu", "Content-Type": "application/octet-stream" }, body: f });
     if (r.ok) done++;
     else toast(`${f.name}: ${(await r.json().catch(() => ({}))).error || r.statusText}`);
@@ -2285,7 +2285,7 @@ $("#pm-rename").addEventListener("click", async () => {
   if (!ok || !to || to === from) return;
   const [newRoot, ...rest] = to.split("/");
   try {
-    await api("/api/files/rename", { node: pm.node, root: pm.cur.root, path: pm.cur.path, new_root: newRoot, new_path: rest.join("/") });
+    await api("api/files/rename", { node: pm.node, root: pm.cur.root, path: pm.cur.path, new_root: newRoot, new_path: rest.join("/") });
     toast("Renamed");
     showFile(null);
     loadTree();
@@ -2298,7 +2298,7 @@ $("#pm-delete").addEventListener("click", async () => {
   if (!pm.cur) return;
   if (!(await ask("Move to trash", `<p><b>${esc(pm.cur.root)}/${esc(pm.cur.path)}</b> moves to the node's <span class="mono">.trash</span> folder and stops being served. Nothing is deleted.</p>`, "Move to trash", true))) return;
   try {
-    await api("/api/files/delete", { node: pm.node, root: pm.cur.root, path: pm.cur.path });
+    await api("api/files/delete", { node: pm.node, root: pm.cur.root, path: pm.cur.path });
     toast("Moved to trash");
     showFile(null);
     loadTree();
@@ -2337,7 +2337,7 @@ function hideSplash(after) {
 
 let groupsData = null;
 const curGroup = () => (groupsData?.groups || []).find((g) => g.id === $("#grp-pick").value);
-const gurl = (id, what) => `/api/group/${encodeURIComponent(id)}/${what}`;
+const gurl = (id, what) => `api/group/${encodeURIComponent(id)}/${what}`;
 const nowS = () => overview?.now || Date.now() / 1000;
 // a running group restarts around changes to its files: say so where it matters
 const restartNote = (g) => (g && (g.state === "running" || g.state === "starting") ? " The group restarts for a moment." : "");
@@ -2345,7 +2345,7 @@ const restartNote = (g) => (g && (g.state === "running" || g.state === "starting
 async function loadGroups() {
   let d;
   try {
-    d = await api("/api/groups");
+    d = await api("api/groups");
   } catch (e) {
     return;
   }
@@ -2532,7 +2532,7 @@ $("#grp-new").addEventListener("click", async () => {
   const name = $("#ng-name")?.value.trim();
   if (!ok || !name) return;
   try {
-    const r = await api("/api/groups/new", { name });
+    const r = await api("api/groups/new", { name });
     toast("Group created, stopped: check its settings, then press Start");
     await loadGroups();
     $("#grp-pick").value = r.id;
@@ -2557,7 +2557,7 @@ $("#grp-setup").addEventListener("click", async (e) => {
   btn.disabled = true;
   btn.textContent = "Downloading...";
   try {
-    const r = await api("/api/groups/install", {});
+    const r = await api("api/groups/install", {});
     toast(`fwdsvc ${r.version} installed`);
   } catch (err) {
     toast("Error: " + err.message);
@@ -2762,7 +2762,7 @@ $("#grp-toml").addEventListener("click", async () => {
 
 $("#grp-open").addEventListener("click", async () => {
   const g = curGroup();
-  if (g) await api("/api/open_folder", { target: "group", group: g.id }).catch((err) => toast("Error: " + err.message));
+  if (g) await api("api/open_folder", { target: "group", group: g.id }).catch((err) => toast("Error: " + err.message));
 });
 
 $("#grp-id-export").addEventListener("click", async () => {
@@ -2794,7 +2794,7 @@ $("#grp-delete").addEventListener("click", async () => {
 async function boot() {
   let s;
   try {
-    s = await fetch("/api/session").then((r) => r.json());
+    s = await fetch("api/session").then((r) => r.json());
   } catch (e) {
     return setTimeout(boot, 3000);
   }
