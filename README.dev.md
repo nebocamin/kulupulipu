@@ -114,6 +114,6 @@ git fetch upstream
 git merge upstream/main
 ```
 
-kulupulipu renamed files and folders (`nomad_server.py` to `kulupulipu.py`, `nserver/` to `kserver/`), and git follows those renames in a merge. Conflicts come from lines changed on both sides (names, port, texts). In upstream's new code, also replace `nomad-server`, `nomad_server`, `nserver`, `8484` and `NOMAD_`: `grep -rn -E "nomad[-_]server|nserver|8484|NOMAD_" --include=*.py --include=*.js --include=*.html .` lists them.
+kulupulipu tags its versions `kulupulipu-vX.Y.Z` (upstream tags are `vX.Y.Z`). kulupulipu renamed files and folders (`nomad_server.py` to `kulupulipu.py`, `nserver/` to `kserver/`), and git follows those renames in a merge. Conflicts come from lines changed on both sides (names, port, texts). In upstream's new code, also replace `nomad-server`, `nomad_server`, `nserver`, `8484` and `NOMAD_`: `grep -rn -E "nomad[-_]server|nserver|8484|NOMAD_" --include=*.py --include=*.js --include=*.html .` lists them.
 
 To send something back to fr33n0w (for example the Groups tab), make a branch from `fork` with upstream's names, then open a pull request from `nebocamin/nomad-server`.
