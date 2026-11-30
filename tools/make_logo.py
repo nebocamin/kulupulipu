@@ -10,6 +10,7 @@ Needs: pip install fonttools uharfbuzz, the Ubuntu font (fonts-ubuntu), and for
 the PNG and ICO files playwright (chromium) and pillow.
     python tools/make_logo.py            svg files
     python tools/make_logo.py --raster   also icon-256.png and kulupulipu.ico
+    python tools/make_logo.py --ynh ../kulupulipu_ynh/conf/logo.png   the YunoHost app logo
 """
 import os
 import sys
@@ -120,23 +121,24 @@ def icon_svg(g, p, ground, small=False):
             f'{mark(g, p, ground, small)}</g></svg>\n')
 
 
-def raster(small_svg, big):
+def render(svg, px):
+    """An svg as a px x px RGBA image, drawn by chromium."""
     from PIL import Image
     from playwright.sync_api import sync_playwright
+    svg = svg.replace("<svg ", f'<svg width="{px}" height="{px}" ', 1)
+    with sync_playwright() as pw:
+        b = pw.chromium.launch()
+        pg = b.new_page(viewport={"width": px, "height": px})
+        pg.set_content(f'<html><body style="margin:0;background:transparent">{svg}</body></html>')
+        path = os.path.join(WEB, ".render.png")
+        pg.locator("svg").screenshot(path=path, omit_background=True)
+        b.close()
+    im = Image.open(path).convert("RGBA")
+    os.remove(path)
+    return im
 
-    def render(svg, px):
-        svg = svg.replace("<svg ", f'<svg width="{px}" height="{px}" ', 1)
-        with sync_playwright() as pw:
-            b = pw.chromium.launch()
-            pg = b.new_page(viewport={"width": px, "height": px})
-            pg.set_content(f'<html><body style="margin:0;background:transparent">{svg}</body></html>')
-            path = os.path.join(WEB, ".render.png")
-            pg.locator("svg").screenshot(path=path, omit_background=True)
-            b.close()
-        im = Image.open(path).convert("RGBA")
-        os.remove(path)
-        return im
 
+def raster(small_svg, big):
     render(big, 256).save(os.path.join(WEB, "icon-256.png"))
     # small sizes from the simpler mark, the large ones from the full icon
     imgs = [render(small_svg, s) for s in (16, 24, 32)] + [render(big, s) for s in (48, 64, 128, 256)]
@@ -147,4 +149,9 @@ if __name__ == "__main__":
     small, full = build()
     if "--raster" in sys.argv:
         raster(small, full)
+    if "--ynh" in sys.argv:
+        # the app logo of the YunoHost package (webadmin, portal tile): 512 px PNG
+        dest = sys.argv[sys.argv.index("--ynh") + 1]
+        render(full, 512).save(dest, optimize=True)
+        print("written", dest)
     print("written to", os.path.abspath(WEB))
