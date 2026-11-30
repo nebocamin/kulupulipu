@@ -2606,6 +2606,11 @@ async function groupMember(act, who, value = "") {
   try {
     await api(gurl(g.id, "member"), { act, who, value });
     toast({ kick: "Member removed", ban: "Banned", unban: "Unbanned", add: "Member added", role: "Role changed", nick: "Nickname changed", resume: "Member resumed" }[act] || "Done");
+    if (["role", "kick", "ban"].includes(act)) {
+      // Admins and Mods in the settings changed with it: show them, unless edits are pending there
+      await loadGroups();
+      if (!isUnsaved("grp")) renderGroupForm(true);
+    }
     return true;
   } catch (err) {
     toast("Error: " + err.message);
@@ -2626,15 +2631,15 @@ async function onMemberAction(e) {
   if (act === "role") {
     const cfg = box.dataset.cfgrole;
     const cur = box.dataset.role || "user";
-    const ok = await ask(`Role of ${nick}`, `<div class="form"><div class="field"><label for="mr-role">Role</label><select id="mr-role">${["user", "mod", "admin"].map((r) => `<option value="${r}" ${r === cur ? "selected" : ""}>${r}</option>`).join("")}</select></div></div><p class="muted small">Mods can add, remove and ban members and pin messages; admins also set the description and roles.${cfg ? ` <b>${esc(nick)}</b> is ${esc(cfg)} in the settings (Admins, Mods): that role stays as long as the address is listed there.` : ""}${rs}</p>`, "Set role");
+    const ok = await ask(`Role of ${nick}`, `<div class="form"><div class="field"><label for="mr-role">Role</label><select id="mr-role">${["user", "mod", "admin"].map((r) => `<option value="${r}" ${r === cur ? "selected" : ""}>${r}</option>`).join("")}</select></div></div><p class="muted small">Mods can add, remove and ban members and pin messages; admins also set the description and roles. The role is written into the settings (Admins, Mods below), like typing the address there: /admin and /mods list it, and it stays if the person leaves and comes back.${rs}</p>`, "Set role");
     if (ok) await groupMember("role", who, $("#mr-role").value);
   } else if (act === "nick") {
     const ok = await ask(`Rename ${nick}`, `<div class="form"><div class="field"><label for="mr-nick">Nickname</label><input id="mr-nick" type="text" maxlength="24" value="${esc(box.dataset.nick || "")}"></div></div><p class="muted small">1-24 letters, digits, - or _.${rs}</p>`, "Rename");
     if (ok) await groupMember("nick", who, $("#mr-nick").value.trim());
   } else {
     const text = {
-      kick: ["Remove member", `<p><b>${esc(nick)}</b> leaves the group.${g?.locked ? " The group is invite only: they cannot come back unless added again." : " They can join again with /join."}${rs}</p>`, "Remove"],
-      ban: ["Ban member", `<p><b>${esc(nick)}</b> leaves the group and everything they send is dropped, until unbanned.${rs}</p>`, "Ban"],
+      kick: ["Remove member", `<p><b>${esc(nick)}</b> leaves the group${box.dataset.role ? ` and is no longer ${esc(box.dataset.role)}` : ""}.${g?.locked ? " The group is invite only: they cannot come back unless added again." : " They can join again with /join."}${rs}</p>`, "Remove"],
+      ban: ["Ban member", `<p><b>${esc(nick)}</b> leaves the group${box.dataset.role ? ` and is no longer ${esc(box.dataset.role)}` : ""}, and everything they send is dropped, until unbanned.${rs}</p>`, "Ban"],
       unban: ["Unban", `<p><span class="mono">${esc(who)}</span> can write and join again.${rs}</p>`, "Unban"],
       resume: ["Resume member", `<p><b>${esc(nick)}</b> paused the group with /pause: they get the messages again.${rs}</p>`, "Resume"],
     }[act];

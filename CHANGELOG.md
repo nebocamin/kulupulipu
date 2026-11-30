@@ -1,12 +1,17 @@
 # Changelog
 
+## kulupulipu 0.1.1
+
+- Groups: Role in the member list writes the address into Admins / Mods of the group's settings, like typing it there, so /admin and /mods list it and it stays when the person leaves. A role given in the chat with /usermode is replaced.
+- Groups: removing or banning an admin or mod also takes the address out of Admins / Mods (fwdsvc makes everyone listed there a member again at every start).
+- Header fits seven tabs; on phones the tabs take two rows.
+
 ## kulupulipu 0.1.0
 
 Based on nomad-server 0.1.4 by fr33n0w.
 
 - Renamed to kulupulipu: command `kulupulipu`, data in `~/.kulupulipu`, web UI on port 8485, own logo. Runs next to nomad-server.
 - Autoscan and Import also find the nodes of a nomad-server in `~/.nomad-server`.
-- Header: fits with seven tabs (advanced mode); on phones the tabs take two rows.
 - Screenshots of the kulupulipu UI, with the Groups tab.
 - Web UI with relative links: it also works behind a reverse proxy in a sub-path (e.g. YunoHost, `https://domain/kulupulipu/`).
 - Added Groups tab: LXMF group chats with reticulum-group-chat (fwdsvc).

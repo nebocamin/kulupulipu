@@ -608,14 +608,12 @@ class Group:
                 users[who] = {"nickname": nick or who[:8], "joined_at": now_rfc3339(), "last_announce_at": ZERO_TIME,
                               "last_message_at": ZERO_TIME, "last_command_at": ZERO_TIME, "invited": True}
             elif act == "role":
+                # the role goes into the settings (admins / mods), like typing the address there:
+                # /admin and /mods list only those, and they stay when the person leaves and
+                # comes back. A role given in the chat (/usermode) is dropped: one source only.
                 if who not in users:
                     raise ValueError("not a member")
-                if value not in ("", "user", "mod", "admin"):
-                    raise ValueError("role: user, mod or admin")
-                if value in ("", "user"):
-                    users[who].pop("role", None)
-                else:
-                    users[who]["role"] = value
+                users[who].pop("role", None)
             elif act == "nick":
                 if who not in users:
                     raise ValueError("not a member")
@@ -632,6 +630,33 @@ class Group:
         text = {"kick": "Removed member %s", "ban": "Banned %s", "unban": "Unbanned %s", "add": "Added member %s",
                 "role": "Role of %s set to " + (value or "user"), "nick": "Nickname of %s set to " + str(value),
                 "resume": "Resumed %s"}.get(act, act + " %s")
+        if act == "role":
+            role = {"": "user"}.get(value, value)
+            if role not in ("user", "mod", "admin"):
+                raise ValueError("role: user, mod or admin")
+            admins = [h for h in hex_list(self.cfg.get("group", "admins"), "Admins") if h != who]
+            mods = [h for h in hex_list(self.cfg.get("group", "mods"), "Mods") if h != who]
+            if role == "admin":
+                admins.append(who)
+            elif role == "mod":
+                mods.append(who)
+            roster = self.edit_roster(change)
+
+            def go():
+                roster()
+                self.cfg.set({"group": {"admins": ", ".join(admins), "mods": ", ".join(mods)}})
+            return self.edit("Role of %s set to %s" % (who, role), go)
+        if act in ("kick", "ban"):
+            # fwdsvc makes everyone in admins / mods a member again at every start:
+            # a removed or banned admin would be back after the restart around this edit
+            admins = [h for h in hex_list(self.cfg.get("group", "admins"), "Admins") if h != who]
+            mods = [h for h in hex_list(self.cfg.get("group", "mods"), "Mods") if h != who]
+            roster = self.edit_roster(change)
+
+            def go():
+                roster()
+                self.cfg.set({"group": {"admins": ", ".join(admins), "mods": ", ".join(mods)}})
+            return self.edit(text % who, go)
         self.edit(text % who, self.edit_roster(change))
 
     def set_info(self, text):
