@@ -2396,7 +2396,7 @@ function groupCard(g) {
     </div>
     <div class="node-foot">
       <span class="meta">${g.state === "running" && g.started ? `Up <b>${span(nowS() - g.started)}</b>` : "Not running"}${g.version ? ` · fwdsvc <b>${esc(g.version)}</b>` : ""} · <b>${num(g.banned)}</b> banned · <b>${num(g.pins)}</b> pinned</span>
-      ${live ? `<button class="btn small" data-gact="restart">Restart</button><button class="btn small ghost" data-gact="stop">Stop</button>` : `<button class="btn small primary" data-gact="start">Start</button>`}
+      ${live ? `<button class="btn small" data-gact="announce">Announce</button><button class="btn small" data-gact="restart">Restart</button><button class="btn small ghost" data-gact="stop">Stop</button>` : `<button class="btn small primary" data-gact="start">Start</button>`}
       <button class="btn small ghost" data-gact="manage">Manage</button>
       <button class="btn small ghost danger" data-gact="delete">Remove</button>
     </div>
@@ -2591,7 +2591,7 @@ $("#groups").addEventListener("click", async (e) => {
   b.disabled = true;
   try {
     await api(gurl(id, act), {});
-    toast({ start: "Group starting", stop: "Group stopped", restart: "Group restarting", delete: "Group moved to groups/.trash" }[act]);
+    toast({ announce: "Announced", start: "Group starting", stop: "Group stopped", restart: "Group restarting", delete: "Group moved to groups/.trash" }[act]);
     if (act === "delete") { fillGroupPick.sig = null; renderGroupForm.shown = null; }
   } catch (err) {
     toast("Error: " + err.message);

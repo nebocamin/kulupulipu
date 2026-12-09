@@ -9,7 +9,7 @@ description = "NomadNet nodes and LXMF group chats in one process, with a web UI
 readme = "README.md"
 requires-python = ">=3.8"
 license = { file = "LICENSE" }
-dependencies = ["rns>=1.0.0"]
+dependencies = ["rns>=1.6.2"]
 
 [project.optional-dependencies]
 images = ["pillow"]

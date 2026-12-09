@@ -416,6 +416,35 @@ class Group:
             self.stop(quiet=True)
             self.start()
 
+    def announce(self):
+        """Announce this group's LXMF delivery destination on the shared Reticulum.
+
+        fwdsvc announces on its own interval, but the Reticulum announce cache
+        forgets peers after a while; a manual announce helps after long silence
+        or after rnsd/bridge reconnects. Uses the group's identity and the same
+        app_data as fwdsvc (display name + inbound stamp cost).
+        """
+        self.cfg.reload()
+        identity_path = self.path("identity")
+        if not os.path.isfile(identity_path):
+            raise ValueError("no identity file in %s" % self.folder)
+        identity = RNS.Identity.from_file(identity_path)
+        if identity is None:
+            raise ValueError("identity could not be loaded")
+        cost = self.cfg.getint("group", "inbound_stamp_cost")
+        stamp = int(cost) if cost and int(cost) > 0 else None
+        app_data = RNS.vendor.umsgpack.packb([self.name.encode("utf-8"), stamp])
+        dest = RNS.Destination(identity, RNS.Destination.IN, RNS.Destination.SINGLE, "lxmf", "delivery")
+        try:
+            dest.announce(app_data=app_data)
+        finally:
+            try:
+                RNS.Transport.deregister_destination(dest)
+            except Exception:
+                pass
+        self.log("Announced as \"%s\" from the web UI" % self.name, "announce")
+        return True
+
     def clean_tmp(self):
         # fwdsvc can leave .tmp-* files of its atomic writes when stopped
         try:

@@ -254,6 +254,10 @@ class Handler(BaseHTTPRequestHandler):
             g.stop()
         elif what == "restart":
             g.restart()
+        elif what == "announce":
+            if not g.running():
+                raise ValueError("the group is not running")
+            g.announce()
         elif what == "delete":
             srv.groups.delete(g.id)
             return {"ok": True, "info": None}
